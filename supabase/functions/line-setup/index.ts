@@ -1,13 +1,15 @@
 // LINE のメニュー(リッチメニュー)の設定(試験環境 Lazurite Test)
-// - action "richmenu":5言語のメニューを作り直す。画像は GitHub Pages の test/img/richmenu-{lang}.png。
+// - action "richmenu":5言語のメニューを作り直す。画像は GitHub Pages の img/richmenu-{lang}.png(試験は test/img/)。
 //   日本語を全員の既定にし、メニューの ID を line_richmenus に記録する
 // - action "link":清掃員1人に、その人の言語のメニューを付ける(連携したとき・言語を変えたときにデータベースから呼ばれる)
 // - action "link_all":連携済みの清掃員全員に付け直す
 // 呼び出しの確認は合言葉(cleaning_dispatch.key)。verify_jwt は false
 import { db, LINE_TOKEN } from "../_shared/line.ts";
 
-const LIFF_URL = Deno.env.get("STAFF_LIFF_URL") ?? "https://liff.line.me/2012785420-TTEQZ4p7";
-const IMG_BASE = Deno.env.get("RICHMENU_IMG_BASE") ?? "https://junrandcity-star.github.io/Lazurite-app/test/img/";
+// the test project uses the test page and pictures; production uses the pages at the top of the site
+const IS_TEST = (Deno.env.get("SUPABASE_URL") ?? "").includes("rthvrsyawbmetkrvcazi");
+const LIFF_URL = Deno.env.get("LIFF_URL") ?? Deno.env.get("STAFF_LIFF_URL") ?? "https://liff.line.me/2012785420-TTEQZ4p7";
+const IMG_BASE = Deno.env.get("RICHMENU_IMG_BASE") ?? "https://junrandcity-star.github.io/Lazurite-app/" + (IS_TEST ? "test/img/" : "img/");
 const LANGS = ["ja", "en", "th", "ne", "vi"];
 const BAR: Record<string, string> = { ja: "メニュー", en: "Menu", th: "เมนู", ne: "मेनु", vi: "Menu" };
 const TABS = ["today", "jobs", "guide", "pay"];

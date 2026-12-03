@@ -184,3 +184,14 @@
 ## 5. 新しいチャットでの始め方(例)
 
 > GitHub の junrandcity-star/Lazurite-app をつないで、HANDOFF.md と TESTING.md を読んでから、清掃スケジュールアプリの改善を始めてください。
+
+### 2026-12-03 本番へ反映(リリースは 12/8)
+- 本番 Supabase(`qricdoafksimbgiulzcp`)に清掃アプリの表・関数・ストレージ(cleaning)を追加。予約・メモ・Todo には触れていない。試験の各マイグレーションと同じ内容を、本番名 `cleaning_app_stage1` / `line_dispatch` / `cleaning_irregular` / `cleaning_grants` / `release_switch` でまとめて適用。
+- **本番は新しい表に自動で権限が付かない**(試験は付く)。`20261203_cleaning_grants_production.sql` で authenticated / service_role に明示的に付けた。今後、本番に表を足すときは grant を忘れないこと(付け忘れると Edge Function が 403 → 500 になる)。
+- **リリースのスイッチ**:`cleaning_dispatch.url`(line-send の URL)が空のあいだは LINE を送らず、`cleaning_sync()` も依頼を作らない(`cleaning_sync_ready()`、戻り値 `{"waiting":true}`)。定時処理(sync 毎時12分・morning 7:55・watch 10分ごと・evening 18:00・cleanup 3:30)は登録済み。
+  - リリース日にやること:`update cleaning_dispatch set url = 'https://qricdoafksimbgiulzcp.supabase.co/functions/v1/line-send' where id = 1;` → `select public.cleaning_sync();`(30日分の依頼が作られて送られる)。
+- Edge Functions(本番):line-webhook / line-send / staff-api / line-setup / line-push / translate / cleaning-cleanup。staff-api・line-webhook・line-send・line-setup は `_shared/line.ts` の必要部分だけで配置。line-setup は試験か本番かを SUPABASE_URL で見分け、本番は `img/richmenu-*.png` を使う。
+- 本番の LIFF:`2012785420-qvhLYOIi`(LINE ログインチャネル 2012785420、エンドポイント `staff.html`)。本番の公式アカウント「Lazurite」の Messaging API チャネルは 2012775108。
+- 本番の Secrets(オーナーが入力):LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN / GOOGLE_TRANSLATE_KEY / LIFF_URL(`https://liff.line.me/2012785420-qvhLYOIi`)。
+- 本番のページ:`cleaning.html` / `staff.html` / `css/cleaning.css` / `js/cleaning.js` / `img/`(試験 `test/` と同じ内容。試験の帯と「試験版」表示を外しただけ)。`index.html` のアプリ一覧の清掃スケジュールを試作品から本番ページに変更。`js/app.js` は試験版と同じ(`#todo` で Todo タブを開く)。
+- これからの変更は、試験 `test/` で確認 → 本番のファイルにも同じ変更を入れる(cleaning.js は同一内容に保つ)。
