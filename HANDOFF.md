@@ -34,6 +34,7 @@
 - `beds24_state` / `beds24_raw`:同期の状態と取得データ(一般ユーザーからは読めない)。
 - 関数:`beds24_apply()`(Beds24 データの反映)、`import_reservations(src, rows)`(エアホストCSV用)、`import_ota(rows)`(OTA 過去データ用、既存の予約は上書きしない)。
 - Edge Function `beds24-sync`:Beds24 API v2 から施設・予約・キャンセルを取得 → `beds24_apply()`。pg_cron から毎時呼ぶ。
+- `reviews`(**試験環境のみ、2026-12-07〜**):OTA のゲストレビュー。Edge Function `beds24-reviews` が毎日 03:20(JST)に取得。Booking.com は `GET /channels/booking/reviews?propertyId=..&from=..`、Airbnb は `GET /channels/airbnb/reviews?roomId=..`(ゲストが書いた提出済みのものだけ)。予約番号で `reservations` とひも付け(`link_reviews()`)。投稿者の名前・ユーザーIDは保存しない。レビュー取得には Beds24 招待コードにチャネル関連の読み取り権限が必要(本番は未設定)。
 
 ### データの決まりごと
 - 同じ予約は「施設+予約番号」で1件にまとめる。**Beds24 のデータを最優先**。
