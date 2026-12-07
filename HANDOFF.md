@@ -35,6 +35,8 @@
 - 関数:`beds24_apply()`(Beds24 データの反映)、`import_reservations(src, rows)`(エアホストCSV用)、`import_ota(rows)`(OTA 過去データ用、既存の予約は上書きしない)。
 - Edge Function `beds24-sync`:Beds24 API v2 から施設・予約・キャンセルを取得 → `beds24_apply()`。pg_cron から毎時呼ぶ。
 - `reviews`(2026-12-07〜、本番・試験とも):OTA のゲストレビュー。Edge Function `beds24-reviews` が毎日 03:20(試験)・03:50(本番)JST に取得。Booking.com は `GET /channels/booking/reviews?propertyId=..&from=..`、Airbnb は `GET /channels/airbnb/reviews?roomId=..`(ゲストが書いた提出済みのものだけ)。予約番号で `reservations` とひも付け(`link_reviews()`)。投稿者の名前・ユーザーIDは保存しない。レビュー取得には Beds24 招待コードにチャネル関連の読み取り権限と「All owned or linked to account」が必要。本番と試験は別々の招待コード(各環境の Secrets の BEDS24_INVITE_CODE)。
+- 清掃へのほめ言葉の共有(**試験環境のみ、2026-12-07〜**):`review_praise`(レビュー×清掃員)。`refresh_review_praise()` が「清掃のほめ言葉」(`is_cleaning_praise`:Airbnb 総合5・清潔さ5・清掃関係の良いタグ/Booking.com 清潔さ9以上・総合8以上)を、そのお客様のチェックイン前14日以内で一番近い清掃の担当者(2名なら両方)にひも付ける。Edge Function `review-praise`(毎日 10:05 JST)が清掃員の言語に Google 翻訳(`reviews.tr`)し、未通知分を清掃員ごとに LINE で1通(カルーセル)送る。投稿から7日より古いものは silent(通知しない)。清掃員アプリ(staff.html)に5つ目のタブ「お客様の声」(`?tab=voice`、staff-api の load が `voices` を返す)。共有範囲は担当本人のみ(オーナー指示)。
+- レビュー分析の画面イメージ:`test/reviews.html` + `test/js/reviews.js`(サマリー/施設×項目/ゲストの声/改善アクションの見本)。改善アクションは未実装(オーナー・奥さま・清掃員で共有する方針)。
 
 ### データの決まりごと
 - 同じ予約は「施設+予約番号」で1件にまとめる。**Beds24 のデータを最優先**。
