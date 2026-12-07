@@ -7,7 +7,7 @@
 <title>Lazurite 運営ボード</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Old+Mincho:wght@600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612031300">
+<link rel="stylesheet" href="css/style.css?v=202612071501">
 </head>
 <body>
 <div class="app">
@@ -49,6 +49,11 @@
           <div id="apps-panel" class="apps-panel" role="dialog" aria-label="アプリ一覧" hidden>
             <div class="apps-h">アプリ一覧</div>
         <div class="apps-grid">
+              <button type="button" class="app-tile" id="go-dash">
+                <span class="app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+                <span class="app-t">売上ダッシュボード</span>
+                <span class="app-s">売上・稼働率・入金予定</span>
+              </button>
               <button type="button" class="app-tile" id="go-todo">
                 <span class="app-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span>
                 <span class="app-t">予約メモ・Todo</span>
@@ -83,10 +88,6 @@
           </div>
         </div>
       </div>
-      <nav class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-dash" aria-selected="true">売上ダッシュボード</button>
-        <button type="button" role="tab" id="tab-todo" aria-selected="false">予約メモ・Todo</button>
-      </nav>
       <div class="prop-pick" aria-label="施設">
         <button type="button" class="chip" id="prop-all" aria-pressed="true">全施設</button>
         <select id="prop-sel" aria-label="施設を選ぶ"></select>
@@ -173,7 +174,7 @@
 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
-<script src="js/config.js?v=202612031300"></script>
-<script src="js/app.js?v=202612031300"></script>
+<script src="js/config.js?v=202612071501"></script>
+<script src="js/app.js?v=202612071501"></script>
 </body>
 </html>

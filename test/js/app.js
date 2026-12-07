@@ -142,8 +142,6 @@
   function isTyping() { const a = document.activeElement; return a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type === "text")); }
 
   // ---------- tabs & chips ----------
-  $("tab-dash").onclick = () => { S.tab = "dash"; render(); };
-  $("tab-todo").onclick = () => { S.tab = "todo"; render(); };
   // アプリ一覧(右上のボタンで開閉)
   const appsBtn = $("apps-btn"), appsPanel = $("apps-panel");
   const placeApps = () => {
@@ -158,6 +156,7 @@
   document.addEventListener("click", () => setApps(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !appsPanel.hidden) { setApps(false); appsBtn.focus(); } });
   $("go-todo").onclick = () => { S.tab = "todo"; render(); window.scrollTo(0, 0); };
+  $("go-dash").onclick = () => { S.tab = "dash"; render(); window.scrollTo(0, 0); };
   $("prop-all").onclick = () => { S.prop = ALL; S.limit = 40; render(); };
   $("prop-sel").onchange = (e) => { S.prop = e.target.value || ALL; S.limit = 40; render(); };
   document.querySelectorAll("#period-seg button").forEach((b) => (b.onclick = () => { S.period = b.dataset.v; render(); }));
@@ -175,8 +174,8 @@
 
   function render() {
     if (!S.loaded) return;
-    $("tab-dash").setAttribute("aria-selected", String(S.tab === "dash"));
-    $("tab-todo").setAttribute("aria-selected", String(S.tab === "todo"));
+    $("go-dash").setAttribute("aria-current", S.tab === "dash" ? "page" : "false");   // アプリ一覧で今の画面を示す
+    $("go-todo").setAttribute("aria-current", S.tab === "todo" ? "page" : "false");
     $("view-dash").hidden = S.tab !== "dash";
     $("view-todo").hidden = S.tab !== "todo";
     renderChips();

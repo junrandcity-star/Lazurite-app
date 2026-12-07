@@ -162,6 +162,7 @@ textarea { width: 100%; min-height: 72px; resize: vertical; font: inherit; font-
 .apps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .app-tile { display: grid; grid-template-columns: 36px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; color: var(--fg); text-decoration: none; cursor: pointer; font: inherit; min-width: 0; }
 .app-tile:hover { border-color: var(--accent); }
+.app-tile[aria-current="page"] { border-color: var(--accent); background: var(--accent-soft); }
 .app-ic { grid-row: 1 / span 2; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
 .app-ic svg { width: 20px; height: 20px; }
 .app-t { font-weight: 700; font-size: .92rem; overflow-wrap: anywhere; }
