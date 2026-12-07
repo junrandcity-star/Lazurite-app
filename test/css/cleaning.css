@@ -301,7 +301,7 @@ body { margin: 0; }
 
 
 /* ---- 2026-11-18 backlog ---- */
-.ctabs { grid-template-columns: repeat(4, 1fr); }
+.ctabs { grid-template-columns: repeat(5, 1fr); }
 .ctabs button { font-size: .8rem; }
 .ctabs button.has-today:not([aria-pressed="true"]) { border-color: var(--bad); color: var(--bad); }
 .ctabs .badge.now { background: var(--bad); }
@@ -385,3 +385,23 @@ td .members { font-weight: 500; margin-bottom: 2px; }
 .howto h4 { margin: 0 0 4px; }
 .howto ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
 .rep-done { font-size: .85rem; color: var(--done); }
+
+/* お客様の声(清掃へのほめ言葉) */
+.ctabs button { font-size: .72rem; padding: 9px 2px; }
+.ctabs .badge.good { background: #c58a00; }
+.v-lead { padding: 14px; background: #fff8e6; border-color: #f0d79a; }
+.v-lead p { margin: 4px 0 0; font-size: .88rem; }
+.v-big { font-weight: 700; font-size: 1.05rem; color: #8a5a00; }
+.v-card { padding: 12px 14px; }
+.v-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v-stars { color: #d99a00; font-weight: 700; letter-spacing: 1px; }
+.v-prop { font-weight: 700; }
+.v-new { font-size: .7rem; font-weight: 700; color: #fff; background: #c58a00; border-radius: 999px; padding: 0 8px; }
+.v-meta { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.v-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.v-tag { font-size: .74rem; background: #eaf5ee; color: #2f6f4f; border-radius: 999px; padding: 2px 9px; }
+.v-head-text { font-weight: 700; margin: 8px 0 0; }
+.v-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.v-orig { margin-top: 6px; font-size: .8rem; color: var(--muted); }
+.v-orig p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; }
+@media (prefers-color-scheme: dark) { .v-lead { background: #2d2614; border-color: #5a4a1f; } .v-big { color: #e8c27a; } .v-tag { background: #1f3328; color: #8fd1ad; } }

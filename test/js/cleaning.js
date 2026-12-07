@@ -34,7 +34,7 @@
     return { status: r.status, ...data };
   }
   function staffState(d) {
-    return { cleaners: d.cleaners, props: d.props, jobs: d.jobs, guide: d.guide, expenses: d.expenses, confirms: d.confirms,
+    return { cleaners: d.cleaners, props: d.props, jobs: d.jobs, guide: d.guide, expenses: d.expenses, confirms: d.confirms, voices: d.voices || [],
       log: [], notices: [], rule: { replyDays: 2, horizon: 30 }, myLine: {} };
   }
   async function staffReload() {
@@ -309,6 +309,20 @@
     vi: { before: 'Gửi ảnh trước khi dọn', befHint: 'Gửi cho chủ nhà ảnh (tối đa 10 ảnh) và ghi chú về tình trạng phòng trước khi bắt đầu dọn.', befPh: 'Ví dụ: Phòng khách còn nhiều rác', befSent: 'Đã gửi ảnh trước khi dọn', cantLater: 'Không đi được nữa', urgentCall: 'Lịch dọn này là hôm nay. Hãy gọi ngay cho chủ nhà qua LINE.', report: 'Báo cáo (ghi chú・ảnh)', repHint: 'Gửi những gì bạn thấy (đồ hỏng, vết bẩn, đồ khách để quên, đồ dùng bị thiếu) kèm ảnh.', repPh: 'Ví dụ: Bóng đèn phòng tắm bị hỏng', repAdd: 'Thêm ảnh', repCam: 'Chụp ảnh', repLib: 'Chọn ảnh', repUp: 'Đang gửi ảnh', repKeep: 'Ảnh sẽ tự động bị xóa sau 30 ngày.', repSend: 'Gửi', repSent: 'Đã báo cáo', howto: 'Cách dùng' },
   };
   Object.keys(T8).forEach(k => Object.assign(T[k], T8[k]));
+  // お客様の声(清掃へのほめ言葉)
+  const T9 = {
+    ja: { voice: 'お客様の声', vTitle: 'あなたが清掃した部屋のお客様から', vLead: 'あなたが清掃した部屋に泊まったお客様が、清掃をほめてくれたレビューです。いつもありがとうございます!', vNone: 'まだありません。清掃をほめるレビューが届くと、ここに表示されます。', vCleaned: '清掃', vClean: '清潔さ', vOrig: '原文', vCount: '件のほめ言葉', vNew: 'NEW', vOwner: '清掃員の画面(LINE)で、その清掃員が担当した部屋のレビューだけが表示されます。',
+      tg_SPOTLESS_FURNITURE_AND_LINENS: '家具・リネンが清潔', tg_SQUEAKY_CLEAN_BATHROOM: '浴室がピカピカ', tg_FREE_OF_CLUTTER: '散らかっていない', tg_PRISTINE_KITCHEN: 'キッチンがきれい' },
+    en: { voice: 'Guest reviews', vTitle: 'From guests in rooms you cleaned', vLead: 'Guests who stayed in rooms you cleaned praised the cleaning. Thank you for your great work!', vNone: 'Nothing yet. Reviews that praise your cleaning will appear here.', vCleaned: 'Cleaned', vClean: 'Cleanliness', vOrig: 'Original', vCount: ' reviews praising your cleaning', vNew: 'NEW', vOwner: '',
+      tg_SPOTLESS_FURNITURE_AND_LINENS: 'Spotless furniture & linens', tg_SQUEAKY_CLEAN_BATHROOM: 'Squeaky-clean bathroom', tg_FREE_OF_CLUTTER: 'Free of clutter', tg_PRISTINE_KITCHEN: 'Pristine kitchen' },
+    th: { voice: 'รีวิวจากแขก', vTitle: 'จากแขกในห้องที่คุณทำความสะอาด', vLead: 'แขกที่พักในห้องที่คุณทำความสะอาดชมเรื่องความสะอาด ขอบคุณสำหรับงานที่ยอดเยี่ยม!', vNone: 'ยังไม่มี เมื่อมีรีวิวชมการทำความสะอาด จะแสดงที่นี่', vCleaned: 'ทำความสะอาด', vClean: 'ความสะอาด', vOrig: 'ต้นฉบับ', vCount: ' รีวิวที่ชมการทำความสะอาด', vNew: 'ใหม่', vOwner: '',
+      tg_SPOTLESS_FURNITURE_AND_LINENS: 'เฟอร์นิเจอร์และผ้าปูสะอาด', tg_SQUEAKY_CLEAN_BATHROOM: 'ห้องน้ำสะอาดเอี่ยม', tg_FREE_OF_CLUTTER: 'เป็นระเบียบ ไม่รก', tg_PRISTINE_KITCHEN: 'ห้องครัวสะอาด' },
+    ne: { voice: 'पाहुनाको समीक्षा', vTitle: 'तपाईंले सफा गरेको कोठाका पाहुनाबाट', vLead: 'तपाईंले सफा गरेको कोठामा बसेका पाहुनाले सरसफाइको प्रशंसा गर्नुभयो। उत्कृष्ट कामका लागि धन्यवाद!', vNone: 'अहिलेसम्म छैन। सरसफाइको प्रशंसा गर्ने समीक्षा आएपछि यहाँ देखिन्छ।', vCleaned: 'सरसफाइ', vClean: 'सफाइ', vOrig: 'मूल', vCount: ' प्रशंसा', vNew: 'नयाँ', vOwner: '',
+      tg_SPOTLESS_FURNITURE_AND_LINENS: 'फर्निचर र तन्ना सफा', tg_SQUEAKY_CLEAN_BATHROOM: 'बाथरुम चम्किलो सफा', tg_FREE_OF_CLUTTER: 'अव्यवस्थित छैन', tg_PRISTINE_KITCHEN: 'भान्सा सफा' },
+    vi: { voice: 'Đánh giá của khách', vTitle: 'Từ khách ở phòng bạn đã dọn', vLead: 'Khách ở phòng bạn đã dọn đã khen việc dọn dẹp. Cảm ơn bạn vì công việc tuyệt vời!', vNone: 'Chưa có. Đánh giá khen việc dọn dẹp sẽ hiển thị ở đây.', vCleaned: 'Đã dọn', vClean: 'Độ sạch', vOrig: 'Bản gốc', vCount: ' lời khen', vNew: 'MỚI', vOwner: '',
+      tg_SPOTLESS_FURNITURE_AND_LINENS: 'Đồ nội thất và ga giường sạch', tg_SQUEAKY_CLEAN_BATHROOM: 'Phòng tắm sạch bóng', tg_FREE_OF_CLUTTER: 'Gọn gàng', tg_PRISTINE_KITCHEN: 'Bếp sạch sẽ' },
+  };
+  Object.keys(T9).forEach(k => Object.assign(T[k], T9[k]));
   const t = (k) => (T[UI.lang] && T[UI.lang][k] != null ? T[UI.lang][k] : T.ja[k]);
   const monthName = (m, lang) => { try { return new Intl.DateTimeFormat(LOC[lang] || 'ja-JP', { year: 'numeric', month: 'long', calendar: 'gregory' }).format(new Date(m + '-15T00:00:00')); } catch (e) { return m; } };
 
@@ -378,6 +392,7 @@
     today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
   };
+  ICON.star = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
   const icon = (k) => { const s = el('span'); s.innerHTML = ICON[k]; return s.firstChild; }; // static markup only
 
   // ---------- top controls ----------
@@ -425,13 +440,15 @@
     const todayN = myToday().filter(j => j.asg.find(a => a.c === UI.who).st !== 'done').length;
     const confN = toConfirm(UI.who).length;
     const tabs = el('div', 'ctabs');
-    [['today', 'today'], ['jobs', 'cal'], ['guide', 'book'], ['pay', 'yen']].forEach(([k, ic]) => {
+    const newV = (S.voices || []).filter(v => v.isNew).length;
+    [['today', 'today'], ['jobs', 'cal'], ['guide', 'book'], ['pay', 'yen'], ['voice', 'star']].forEach(([k, ic]) => {
       const b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(UI.ctab === k));
       if (k === 'today' && todayN) b.classList.add('has-today');
       const d = el('span', 'dot'); d.append(icon(ic));
       if (k === 'today' && todayN) d.append(el('span', 'badge now', String(todayN)));
       if (k === 'jobs' && waitN) d.append(el('span', 'badge', String(waitN)));
       if (k === 'pay' && confN) d.append(el('span', 'badge now', '!'));
+      if (k === 'voice' && newV) d.append(el('span', 'badge good', String(newV)));
       b.append(d, el('span', null, t(k))); b.onclick = () => { UI.ctab = k; render(); }; tabs.append(b);
     });
     box.append(tabs);
@@ -439,7 +456,32 @@
     if (UI.ctab === 'jobs') { box.append(viewToggle('C', [t('listV'), t('calV')])); box.append(...(UI.modeC === 'cal' ? cleanerCalendar() : cleanerJobs())); }
     if (UI.ctab === 'guide') box.append(...cleanerGuide());
     if (UI.ctab === 'pay') box.append(...cleanerPay());
+    if (UI.ctab === 'voice') box.append(...cleanerVoices());
     return box;
+  }
+
+  // お客様の声:その清掃員が清掃した部屋のお客様からの、清掃をほめるレビュー(翻訳つき)
+  function cleanerVoices() {
+    const list = S.voices || [];
+    if (!STAFF) return [el('div', 'empty', t('vOwner'))];
+    const out = [el('div', 'sec-title', t('vTitle'))];
+    if (!list.length) { out.push(el('div', 'empty', t('vNone'))); return out; }
+    const lead = el('div', 'card v-lead'); lead.append(el('div', 'v-big', list.length + t('vCount')), el('p', null, t('vLead'))); out.push(lead);
+    list.forEach(v => {
+      const c = el('article', 'card v-card');
+      const h = el('div', 'v-head');
+      const stars = v.scale === 5 ? '★'.repeat(Math.round(v.overall)) : v.overall + ' / 10';
+      h.append(el('span', 'v-stars', stars), el('span', 'v-prop', v.prop));
+      if (v.isNew) h.append(el('span', 'v-new', t('vNew')));
+      c.append(h);
+      c.append(el('div', 'v-meta', t('vCleaned') + ' ' + dateFmt(v.job, UI.lang) + ' · ' + (v.ch === 'airbnb' ? 'Airbnb' : 'Booking.com') + ' · ' + t('vClean') + ' ' + v.clean + (v.scale === 5 ? ' / 5' : ' / 10')));
+      if (v.tags && v.tags.length) { const tg = el('div', 'v-tags'); v.tags.forEach(k => tg.append(el('span', 'v-tag', t('tg_' + k) || k))); c.append(tg); }
+      if (v.headline) c.append(el('p', 'v-head-text', v.headline));
+      if (v.text) c.append(el('p', 'v-text', v.text));
+      if (v.orig && v.orig !== v.text) { const d = el('details', 'v-orig'); d.append(el('summary', null, t('vOrig')), el('p', null, v.orig)); c.append(d); }
+      out.push(c);
+    });
+    return out;
   }
 
   function cleanerToday() {
@@ -1765,7 +1807,7 @@
     UI.view = 'cleaner'; UI.who = r.data.me.id; UI.lang = r.data.me.lang;
     UI.modeC = loadMode('C');
     const want = new URLSearchParams(location.search).get('tab');
-    if (['today', 'jobs', 'guide', 'pay'].includes(want)) { UI.ctab = want; UI.payM = THIS_MONTH; } else cleanerStartTab();
+    if (['today', 'jobs', 'guide', 'pay', 'voice'].includes(want)) { UI.ctab = want; UI.payM = THIS_MONTH; } else cleanerStartTab();
     $('loading').hidden = true; $('wrap').hidden = false;
     render();
     // opened from a LINE button: go straight to the photo screen of that cleaning

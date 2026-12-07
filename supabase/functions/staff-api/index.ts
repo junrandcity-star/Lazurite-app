@@ -97,8 +97,12 @@ async function load(me: Me) {
   for (const pid of memberIds) if (nameOf[pid]) guide[nameOf[pid]] = [];
   for (const ar of areas) if (guide[nameOf[ar.property_id]]) guide[nameOf[ar.property_id]].push({ id: ar.id, key: ar.id, name: ar.name, notes: ar.notes, photo: photos[ar.photo_path] ?? null });
 
+  // お客様の声:この清掃員が清掃した部屋のお客様からの、清掃をほめるレビュー(本人の言語に翻訳済みのものを優先)
+  const voices = await loadVoices(me);
+
   return {
     me,
+    voices,
     cleaners: [me, ...otherNames.map((c: { id: string; name: string }) => ({ id: c.id, name: c.name, lang: "ja" }))],
     props: props.map((p: { id: number; name: string }) => {
       const x = pcOf[p.id] ?? {};
@@ -110,6 +114,29 @@ async function load(me: Me) {
     confirms: Object.fromEntries(confs.map((c: { month: string; confirmed_at: string }) => [me.id + "|" + c.month, c.confirmed_at])),
     today: nowJST().date,
   };
+}
+
+const CLEAN_TAGS = ["SPOTLESS_FURNITURE_AND_LINENS", "SQUEAKY_CLEAN_BATHROOM", "FREE_OF_CLUTTER", "PRISTINE_KITCHEN"];
+async function loadVoices(me: Me) {
+  const praise = await db("review_praise?cleaner_id=eq." + me.id + "&order=created_at.desc&limit=100&select=review_id,job_date,created_at,silent");
+  if (!praise.length) return [];
+  const rv = await db("reviews?id=in." + inList(praise.map((p: { review_id: number }) => p.review_id)) + "&select=id,channel,property_id,submitted_at,overall,scale,scores,tags,headline,positive,tr");
+  const pids = [...new Set<number>(rv.map((v: { property_id: number }) => v.property_id))];
+  const pn = pids.length ? await db("properties?id=in." + inList(pids) + "&select=id,name") : [];
+  const nameOf: Record<number, string> = Object.fromEntries(pn.map((p: { id: number; name: string }) => [p.id, p.name]));
+  const weekAgo = plusDaysISO(-7);
+  return praise.map((p: { review_id: number; job_date: string; created_at: string; silent: boolean }) => {
+    const v = rv.find((x: { id: number }) => x.id === p.review_id);
+    if (!v) return null;
+    const t = v.tr?.[me.lang] ?? null;   // 翻訳(本人の言語)。無ければ原文
+    const tags = CLEAN_TAGS.filter((k) => JSON.stringify(v.tags ?? {}).includes(k));
+    return {
+      id: v.id, prop: nameOf[v.property_id] ?? "", ch: v.channel, job: p.job_date, date: String(v.submitted_at ?? "").slice(0, 10),
+      overall: Number(v.overall), scale: v.scale, clean: v.channel === "airbnb" ? v.scores?.cleanliness : v.scores?.clean,
+      tags, headline: t?.headline ?? v.headline ?? null, text: t?.positive ?? v.positive ?? null, orig: t ? v.positive : null,
+      isNew: !p.silent && p.created_at >= weekAgo,   // 古いレビュー(まとめて取り込んだもの)は NEW にしない
+    };
+  }).filter(Boolean);
 }
 
 async function handle(me: Me, action: string, b: Record<string, any>) {
