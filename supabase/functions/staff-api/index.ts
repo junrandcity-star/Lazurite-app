@@ -117,23 +117,30 @@ async function load(me: Me) {
 }
 
 const CLEAN_TAGS = ["SPOTLESS_FURNITURE_AND_LINENS", "SQUEAKY_CLEAN_BATHROOM", "FREE_OF_CLUTTER", "PRISTINE_KITCHEN"];
+const ISSUE_TAGS = ["DIRTY_OR_DUSTY", "NOTICEABLE_SMELL", "TRASH_LEFT_BEHIND", "STAINS", "CLEANLINESS_OTHER"];
+// お客様の声:この清掃員が清掃した部屋のお客様からの、清掃についてのほめ言葉(praise)とご意見(issue)。
+// 本人の言語の翻訳を優先。ホストへの非公開コメントは清掃員には返さない
 async function loadVoices(me: Me) {
-  const praise = await db("review_praise?cleaner_id=eq." + me.id + "&order=created_at.desc&limit=100&select=review_id,job_date,created_at,silent");
+  const praise = await db("review_praise?cleaner_id=eq." + me.id + "&order=created_at.desc&limit=100&select=review_id,job_date,created_at,silent,kind");
   if (!praise.length) return [];
-  const rv = await db("reviews?id=in." + inList(praise.map((p: { review_id: number }) => p.review_id)) + "&select=id,channel,property_id,submitted_at,overall,scale,scores,tags,headline,positive,tr");
+  const rv = await db("reviews?id=in." + inList(praise.map((p: { review_id: number }) => p.review_id)) + "&select=id,channel,property_id,submitted_at,overall,scale,scores,tags,headline,positive,negative,tr");
   const pids = [...new Set<number>(rv.map((v: { property_id: number }) => v.property_id))];
   const pn = pids.length ? await db("properties?id=in." + inList(pids) + "&select=id,name") : [];
   const nameOf: Record<number, string> = Object.fromEntries(pn.map((p: { id: number; name: string }) => [p.id, p.name]));
   const weekAgo = plusDaysISO(-7);
-  return praise.map((p: { review_id: number; job_date: string; created_at: string; silent: boolean }) => {
+  return praise.map((p: { review_id: number; job_date: string; created_at: string; silent: boolean; kind: string }) => {
     const v = rv.find((x: { id: number }) => x.id === p.review_id);
     if (!v) return null;
     const t = v.tr?.[me.lang] ?? null;   // 翻訳(本人の言語)。無ければ原文
-    const tags = CLEAN_TAGS.filter((k) => JSON.stringify(v.tags ?? {}).includes(k));
+    const issue = p.kind === "issue";
+    const tagText = JSON.stringify(v.tags ?? {});
+    const tags = (issue ? ISSUE_TAGS : CLEAN_TAGS).filter((k) => tagText.includes(k));
+    const pos = t?.positive ?? v.positive ?? null, neg = t?.negative ?? v.negative ?? null;
     return {
-      id: v.id, prop: nameOf[v.property_id] ?? "", ch: v.channel, job: p.job_date, date: String(v.submitted_at ?? "").slice(0, 10),
+      id: v.id, kind: issue ? "issue" : "praise", prop: nameOf[v.property_id] ?? "", ch: v.channel, job: p.job_date, date: String(v.submitted_at ?? "").slice(0, 10),
       overall: Number(v.overall), scale: v.scale, clean: v.channel === "airbnb" ? v.scores?.cleanliness : v.scores?.clean,
-      tags, headline: t?.headline ?? v.headline ?? null, text: t?.positive ?? v.positive ?? null, orig: t ? v.positive : null,
+      tags, headline: t?.headline ?? v.headline ?? null, text: pos, neg: issue ? neg : null,
+      orig: t ? [v.positive, issue ? v.negative : null].filter(Boolean).join("\n") : null,
       isNew: !p.silent && p.created_at >= weekAgo,   // 古いレビュー(まとめて取り込んだもの)は NEW にしない
     };
   }).filter(Boolean);

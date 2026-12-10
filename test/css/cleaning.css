@@ -405,3 +405,21 @@ td .members { font-weight: 500; margin-bottom: 2px; }
 .v-orig { margin-top: 6px; font-size: .8rem; color: var(--muted); }
 .v-orig p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; }
 @media (prefers-color-scheme: dark) { .v-lead { background: #2d2614; border-color: #5a4a1f; } .v-big { color: #e8c27a; } .v-tag { background: #1f3328; color: #8fd1ad; } }
+
+/* ご意見(清掃の不満)とオーナーの一覧 */
+.v-card.issue { border-left: 4px solid #d07a2a; }
+.v-lead.issue { background: #fff2e8; border-color: #f0c39a; }
+.v-tag.neg { background: #fdeee4; color: #b4541a; }
+.v-text.neg b, .v-text.priv b { font-size: .78rem; color: #b4541a; margin-right: 4px; }
+.v-text.priv { background: var(--accent-soft, #eef3fb); border-radius: 8px; padding: 6px 10px; }
+.v-text.priv b { color: var(--muted); }
+.v-kind { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: #fff3d6; color: #8a5a00; }
+.v-kind.issue { background: #fdeee4; color: #b4541a; }
+.ov { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
+.ov-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ov-filters select { font: inherit; font-size: .85rem; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: inherit; }
+.ov .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.ov .seg button { font-size: .8rem; padding: 4px 12px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; }
+.ov .seg button + button { border-left: 1px solid var(--line); }
+.ov .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 700; }
+@media (prefers-color-scheme: dark) { .v-lead.issue { background: #33241a; border-color: #6a4426; } .v-tag.neg, .v-kind.issue { background: #3a2418; color: #f0a76b; } .v-kind { background: #2d2614; color: #e8c27a; } }
