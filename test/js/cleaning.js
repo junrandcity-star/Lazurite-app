@@ -324,15 +324,15 @@
   };
   Object.keys(T9).forEach(k => Object.assign(T[k], T9[k]));
   const T10 = {
-    ja: { vPraise: 'ほめ言葉', vIssue: 'ご意見(改善のお願い)', vIssueLead: 'お客様から清掃について気になる点のご意見がありました。次の清掃の参考にしてください。', vNeg: '気になった点', vNone2: 'まだありません。あなたが清掃した部屋のお客様から、清掃についてのレビューが届くと、ここに表示されます。',
+    ja: { vWhy: '届いた理由', vPraise: 'ほめ言葉', vIssue: 'ご意見(改善のお願い)', vIssueLead: 'お客様から清掃について気になる点のご意見がありました。次の清掃の参考にしてください。', vNeg: '気になった点', vNone2: 'まだありません。あなたが清掃した部屋のお客様から、清掃についてのレビューが届くと、ここに表示されます。',
       tg_DIRTY_OR_DUSTY: '汚れ・ほこり', tg_NOTICEABLE_SMELL: 'におい', tg_TRASH_LEFT_BEHIND: 'ごみが残っていた', tg_STAINS: 'しみ・汚れ', tg_CLEANLINESS_OTHER: '清潔さ(その他)' },
-    en: { vPraise: 'Praise', vIssue: 'Feedback (please improve)', vIssueLead: 'A guest mentioned something about the cleaning. Please keep it in mind for the next cleaning.', vNeg: 'What the guest noticed', vNone2: 'Nothing yet. Reviews about the cleaning of rooms you cleaned will appear here.',
+    en: { vWhy: 'Why you got this', vPraise: 'Praise', vIssue: 'Feedback (please improve)', vIssueLead: 'A guest mentioned something about the cleaning. Please keep it in mind for the next cleaning.', vNeg: 'What the guest noticed', vNone2: 'Nothing yet. Reviews about the cleaning of rooms you cleaned will appear here.',
       tg_DIRTY_OR_DUSTY: 'Dirty or dusty', tg_NOTICEABLE_SMELL: 'Noticeable smell', tg_TRASH_LEFT_BEHIND: 'Trash left behind', tg_STAINS: 'Stains', tg_CLEANLINESS_OTHER: 'Cleanliness (other)' },
-    th: { vPraise: 'คำชม', vIssue: 'ความเห็น (ขอให้ปรับปรุง)', vIssueLead: 'แขกมีความเห็นเรื่องความสะอาด โปรดใช้เป็นข้อมูลสำหรับการทำความสะอาดครั้งต่อไป', vNeg: 'สิ่งที่แขกสังเกต', vNone2: 'ยังไม่มี รีวิวเรื่องความสะอาดของห้องที่คุณทำความสะอาดจะแสดงที่นี่',
+    th: { vWhy: 'เหตุผลที่ได้รับ', vPraise: 'คำชม', vIssue: 'ความเห็น (ขอให้ปรับปรุง)', vIssueLead: 'แขกมีความเห็นเรื่องความสะอาด โปรดใช้เป็นข้อมูลสำหรับการทำความสะอาดครั้งต่อไป', vNeg: 'สิ่งที่แขกสังเกต', vNone2: 'ยังไม่มี รีวิวเรื่องความสะอาดของห้องที่คุณทำความสะอาดจะแสดงที่นี่',
       tg_DIRTY_OR_DUSTY: 'สกปรกหรือมีฝุ่น', tg_NOTICEABLE_SMELL: 'มีกลิ่น', tg_TRASH_LEFT_BEHIND: 'มีขยะเหลือ', tg_STAINS: 'มีคราบ', tg_CLEANLINESS_OTHER: 'ความสะอาด (อื่นๆ)' },
-    ne: { vPraise: 'प्रशंसा', vIssue: 'सुझाव (सुधार गर्नुहोस्)', vIssueLead: 'पाहुनाले सरसफाइबारे केही कुरा भन्नुभयो। अर्को सरसफाइमा ध्यान दिनुहोस्।', vNeg: 'पाहुनाले देखेको कुरा', vNone2: 'अहिलेसम्म छैन। तपाईंले सफा गरेको कोठाको सरसफाइबारे समीक्षा यहाँ देखिन्छ।',
+    ne: { vWhy: 'यो किन आयो', vPraise: 'प्रशंसा', vIssue: 'सुझाव (सुधार गर्नुहोस्)', vIssueLead: 'पाहुनाले सरसफाइबारे केही कुरा भन्नुभयो। अर्को सरसफाइमा ध्यान दिनुहोस्।', vNeg: 'पाहुनाले देखेको कुरा', vNone2: 'अहिलेसम्म छैन। तपाईंले सफा गरेको कोठाको सरसफाइबारे समीक्षा यहाँ देखिन्छ।',
       tg_DIRTY_OR_DUSTY: 'फोहोर वा धुलो', tg_NOTICEABLE_SMELL: 'गन्ध', tg_TRASH_LEFT_BEHIND: 'फोहोर छोडिएको', tg_STAINS: 'दाग', tg_CLEANLINESS_OTHER: 'सफाइ (अन्य)' },
-    vi: { vPraise: 'Lời khen', vIssue: 'Góp ý (cần cải thiện)', vIssueLead: 'Khách có góp ý về việc dọn dẹp. Hãy lưu ý cho lần dọn tiếp theo.', vNeg: 'Điều khách nhận thấy', vNone2: 'Chưa có. Đánh giá về việc dọn dẹp phòng bạn đã dọn sẽ hiển thị ở đây.',
+    vi: { vWhy: 'Lý do bạn nhận được', vPraise: 'Lời khen', vIssue: 'Góp ý (cần cải thiện)', vIssueLead: 'Khách có góp ý về việc dọn dẹp. Hãy lưu ý cho lần dọn tiếp theo.', vNeg: 'Điều khách nhận thấy', vNone2: 'Chưa có. Đánh giá về việc dọn dẹp phòng bạn đã dọn sẽ hiển thị ở đây.',
       tg_DIRTY_OR_DUSTY: 'Bẩn hoặc bụi', tg_NOTICEABLE_SMELL: 'Có mùi', tg_TRASH_LEFT_BEHIND: 'Còn rác', tg_STAINS: 'Vết bẩn', tg_CLEANLINESS_OTHER: 'Độ sạch (khác)' },
   };
   Object.keys(T10).forEach(k => Object.assign(T[k], T10[k]));
@@ -489,7 +489,8 @@
       if (v.isNew) h.append(el('span', 'v-new', t('vNew')));
       c.append(h);
       c.append(el('div', 'v-meta', t('vCleaned') + ' ' + dateFmt(v.job, UI.lang) + ' · ' + (v.ch === 'airbnb' ? 'Airbnb' : 'Booking.com') + ' · ' + t('vClean') + ' ' + v.clean + (v.scale === 5 ? ' / 5' : ' / 10')));
-      if (v.tags && v.tags.length) { const tg = el('div', 'v-tags'); v.tags.forEach(k => tg.append(el('span', 'v-tag' + (issue ? ' neg' : ''), t('tg_' + k) || k))); c.append(tg); }
+      if (v.why) { const w = el('div', 'v-why' + (issue ? ' issue' : '')); w.append(el('b', null, t('vWhy')), el('span', null, v.why)); c.append(w); }
+      else if (v.tags && v.tags.length) { const tg = el('div', 'v-tags'); v.tags.forEach(k => tg.append(el('span', 'v-tag' + (issue ? ' neg' : ''), t('tg_' + k) || k))); c.append(tg); }
       if (v.headline) c.append(el('p', 'v-head-text', v.headline));
       if (issue && v.neg) { const p = el('p', 'v-text neg'); p.append(el('b', null, t('vNeg') + ': '), document.createTextNode(v.neg)); c.append(p); }
       if (v.text) c.append(el('p', 'v-text', v.text));
@@ -510,6 +511,15 @@
   // オーナー:清掃についてのお客様の声(全清掃員分。担当がわからないものも含む)
   const OV = { kind: '', cleaner: '', prop: '', data: null, loading: false, limit: 30 };
   const TAG_JA = { SPOTLESS_FURNITURE_AND_LINENS: '家具・リネンが清潔', SQUEAKY_CLEAN_BATHROOM: '浴室がピカピカ', FREE_OF_CLUTTER: '散らかっていない', PRISTINE_KITCHEN: 'キッチンがきれい', DIRTY_OR_DUSTY: '汚れ・ほこり', NOTICEABLE_SMELL: 'におい', TRASH_LEFT_BEHIND: 'ごみが残っていた', STAINS: 'しみ・汚れ', CLEANLINESS_OTHER: '清潔さ(その他)' };
+  const GOOD_TAGS = ['SPOTLESS_FURNITURE_AND_LINENS', 'SQUEAKY_CLEAN_BATHROOM', 'FREE_OF_CLUTTER', 'PRISTINE_KITCHEN'];
+  // 判定理由(清掃員の LINE・アプリと同じ文。_shared/why.ts の日本語版)
+  function whyJa(v, issue, clean) {
+    const tagText = JSON.stringify(v.tags || {});
+    const tags = Object.keys(TAG_JA).filter(k => tagText.includes(k) && GOOD_TAGS.includes(k) !== issue).map(k => TAG_JA[k]).join('」「');
+    if (v.channel === 'airbnb') return issue ? (tags ? '清潔さ' + clean + '点(5点満点)で、清掃に関する気になる点「' + tags + '」が付きました。' : '清潔さが' + clean + '点(5点満点中4点以下)でした。')
+      : '総合★5・清潔さ5点で、清掃に関する良かった点「' + tags + '」が付きました。';
+    return issue ? '清潔さが' + clean + '点(10点満点中7点以下)でした。' : '清潔さ' + clean + '点・総合' + v.overall + '点(清潔さ9点以上・総合8点以上)を獲得しました。';
+  }
   async function loadOwnerVoices() {
     OV.loading = true;
     const { data, error } = await sb.from('cleaning_voices').select('*').order('submitted_at', { ascending: false }).limit(500);
@@ -548,9 +558,7 @@
       const clean = v.channel === 'airbnb' ? (v.scores || {}).cleanliness : (v.scores || {}).clean;
       const who = v.cleaners.length ? '清掃 ' + jaDate(v.cleaners[0].job_date) + ' ' + v.cleaners.map(x => cname(x.cleaner_id) + 'さん').join('・') : '担当不明(清掃の記録前)';
       c.append(el('div', 'v-meta', (v.submitted_at || '').slice(0, 10) + ' · ' + (v.channel === 'airbnb' ? 'Airbnb' : 'Booking.com') + ' · 清潔さ ' + clean + (v.scale === 5 ? ' / 5' : ' / 10') + ' · ' + who));
-      const tagText = JSON.stringify(v.tags || {});
-      const tags = Object.keys(TAG_JA).filter(k => tagText.includes(k) && (issue ? !['SPOTLESS_FURNITURE_AND_LINENS', 'SQUEAKY_CLEAN_BATHROOM', 'FREE_OF_CLUTTER', 'PRISTINE_KITCHEN'].includes(k) : ['SPOTLESS_FURNITURE_AND_LINENS', 'SQUEAKY_CLEAN_BATHROOM', 'FREE_OF_CLUTTER', 'PRISTINE_KITCHEN'].includes(k)));
-      if (tags.length) { const tg = el('div', 'v-tags'); tags.forEach(k => tg.append(el('span', 'v-tag' + (issue ? ' neg' : ''), TAG_JA[k]))); c.append(tg); }
+      { const w = el('div', 'v-why' + (issue ? ' issue' : '')); w.append(el('b', null, '届いた理由'), el('span', null, whyJa(v, issue, clean))); c.append(w); }
       const ja = (v.tr && v.tr.ja) || {};
       const add = (label, k, cls) => { const orig = v[k]; if (!orig) return; const p = el('p', 'v-text' + (cls ? ' ' + cls : '')); if (label) p.append(el('b', null, label + ':')); p.append(document.createTextNode(ja[k] || orig)); c.append(p); if (ja[k] && ja[k] !== orig) { const d = el('details', 'v-orig'); d.append(el('summary', null, '原文'), el('p', null, orig)); c.append(d); } };
       add('', 'headline', 'v-head-text');

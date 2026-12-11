@@ -248,3 +248,7 @@ tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--line)
 .rv-flow li { margin: 4px 0; }
 .rv-vfilters { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 6px; }
 @media (max-width: 520px) { .rv-tabs button { flex: 1 1 auto; padding: 7px 6px; font-size: .8rem; } }
+
+.rv-orig { margin: 4px 0 6px; font-size: 13px; color: var(--muted, #5b6676); }
+.rv-orig summary { cursor: pointer; font-size: 12px; }
+.rv-orig .rv-text { margin: 4px 0 0; }

@@ -5,6 +5,7 @@
 // Secrets/設定:LINE_LOGIN_CHANNEL_ID(なければ試験用 2012785420)。LINE から来ないので verify_jwt は false
 import { db, jaDate, nowJST } from "../_shared/line.ts";
 import { cleanerAction, toOwners } from "../_shared/actions.ts";
+import { CLEAN_TAGS, ISSUE_TAGS, whyText, type WLang } from "../_shared/why.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -116,8 +117,6 @@ async function load(me: Me) {
   };
 }
 
-const CLEAN_TAGS = ["SPOTLESS_FURNITURE_AND_LINENS", "SQUEAKY_CLEAN_BATHROOM", "FREE_OF_CLUTTER", "PRISTINE_KITCHEN"];
-const ISSUE_TAGS = ["DIRTY_OR_DUSTY", "NOTICEABLE_SMELL", "TRASH_LEFT_BEHIND", "STAINS", "CLEANLINESS_OTHER"];
 // お客様の声:この清掃員が清掃した部屋のお客様からの、清掃についてのほめ言葉(praise)とご意見(issue)。
 // 本人の言語の翻訳を優先。ホストへの非公開コメントは清掃員には返さない
 async function loadVoices(me: Me) {
@@ -139,7 +138,7 @@ async function loadVoices(me: Me) {
     return {
       id: v.id, kind: issue ? "issue" : "praise", prop: nameOf[v.property_id] ?? "", ch: v.channel, job: p.job_date, date: String(v.submitted_at ?? "").slice(0, 10),
       overall: Number(v.overall), scale: v.scale, clean: v.channel === "airbnb" ? v.scores?.cleanliness : v.scores?.clean,
-      tags, headline: t?.headline ?? v.headline ?? null, text: pos, neg: issue ? neg : null,
+      tags, why: whyText(v, p.kind, (["ja", "en", "th", "ne", "vi"].includes(me.lang) ? me.lang : "ja") as WLang), headline: t?.headline ?? v.headline ?? null, text: pos, neg: issue ? neg : null,
       orig: t ? [v.positive, issue ? v.negative : null].filter(Boolean).join("\n") : null,
       isNew: !p.silent && p.created_at >= weekAgo,   // 古いレビュー(まとめて取り込んだもの)は NEW にしない
     };

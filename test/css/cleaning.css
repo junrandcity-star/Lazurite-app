@@ -423,3 +423,10 @@ td .members { font-weight: 500; margin-bottom: 2px; }
 .ov .seg button + button { border-left: 1px solid var(--line); }
 .ov .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 700; }
 @media (prefers-color-scheme: dark) { .v-lead.issue { background: #33241a; border-color: #6a4426; } .v-tag.neg, .v-kind.issue { background: #3a2418; color: #f0a76b; } .v-kind { background: #2d2614; color: #e8c27a; } }
+
+/* お客様の声:届いた理由 */
+.v-why { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: #fbf5e3; font-size: 13px; line-height: 1.5; }
+.v-why b { display: block; font-size: 12px; color: #8a5a00; margin-bottom: 2px; }
+.v-why.issue { background: #fdf1e8; }
+.v-why.issue b { color: #b4541a; }
+@media (prefers-color-scheme: dark) { .v-why { background: #3a3220; } .v-why.issue { background: #3d2a1e; } .v-why b { color: #f0c870; } .v-why.issue b { color: #f4a46c; } }

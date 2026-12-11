@@ -61,7 +61,7 @@
   async function load() {
     const [props, reviews, res] = await Promise.all([
       fetchAll("properties", "id,name,open_date", (q) => q.order("name")),
-      fetchAll("reviews", "id,channel,property_id,reservation_id,submitted_at,overall,scale,scores,tags,headline,positive,negative,private_feedback,language,reviewer_country,has_reply", (q) => q.order("submitted_at", { ascending: false })),
+      fetchAll("reviews", "id,channel,property_id,reservation_id,submitted_at,overall,scale,scores,tags,headline,positive,negative,private_feedback,language,reviewer_country,has_reply,tr", (q) => q.order("submitted_at", { ascending: false })),
       fetchAll("reservations", "id,property_id,channel,status,check_in,check_out", (q) => q.neq("status", "cancelled").in("channel", ["airbnb", "booking.com"])),
     ]);
     S.props = props; S.reviews = reviews.map((r) => Object.assign(r, { o100: r.overall != null && r.scale ? (Number(r.overall) / r.scale) * 100 : null, date: (r.submitted_at || "").slice(0, 10) }));
@@ -234,12 +234,25 @@
     const res = S.resById[r.reservation_id]; if (res) h.append(el("span", "rv-stay", "宿泊 " + res.check_in.slice(5).replace("-", "/") + "〜" + res.check_out.slice(5).replace("-", "/")));
     h.append(el("span", "rv-reply" + (replied(r) ? " ok" : ""), replied(r) ? "返信済み" : "未返信"));
     c.append(h);
+    // 本文は日本語訳を表示し、原文は「原文を見る」で開く(訳は毎日の処理で reviews.tr.ja に入る)
+    const ja = (r.tr && r.tr.ja) || {};
     const lines = [];
-    if (r.headline) lines.push(["", r.headline]);
-    if (r.positive) lines.push([r.channel === "airbnb" ? "レビュー" : "良かった点", r.positive]);
-    if (r.negative) lines.push(["改善点", r.negative]);
-    if (r.private_feedback) lines.push(["ホストへの非公開コメント", r.private_feedback]);
-    lines.forEach(([k, t]) => { const p = el("p", "rv-text" + (k === "改善点" ? " neg" : k.startsWith("ホスト") ? " priv" : "")); if (k) p.append(el("b", "", k + ":")); p.append(document.createTextNode(compact && t.length > 160 ? t.slice(0, 160) + "…" : t)); c.append(p); });
+    if (r.headline) lines.push(["", "headline"]);
+    if (r.positive) lines.push([r.channel === "airbnb" ? "レビュー" : "良かった点", "positive"]);
+    if (r.negative) lines.push(["改善点", "negative"]);
+    if (r.private_feedback) lines.push(["ホストへの非公開コメント", "private_feedback"]);
+    const cut = (t) => (compact && t.length > 160 ? t.slice(0, 160) + "…" : t);
+    const origs = [];
+    lines.forEach(([k, f]) => {
+      const t = ja[f] || r[f];
+      const p = el("p", "rv-text" + (k === "改善点" ? " neg" : k.startsWith("ホスト") ? " priv" : "")); if (k) p.append(el("b", "", k + ":")); p.append(document.createTextNode(cut(t))); c.append(p);
+      if (ja[f] && ja[f] !== r[f]) origs.push([k, r[f]]);
+    });
+    if (origs.length) {
+      const d = el("details", "rv-orig"); d.append(el("summary", "", "原文を見る"));
+      origs.forEach(([k, t]) => { const p = el("p", "rv-text"); if (k) p.append(el("b", "", k + ":")); p.append(document.createTextNode(t)); d.append(p); });
+      c.append(d);
+    }
     if (!lines.length) c.append(el("p", "rv-text muted", "(本文なし・点数のみ)"));
     if (r.tags) { const neg = Object.values(r.tags).flat().filter(isNegTag); if (neg.length) { const tg = el("div", "rv-tags"); neg.forEach((t) => tg.append(el("span", "rv-tag neg", tagName(t)))); c.append(tg); } }
     const low = CATS.map((cat) => [cat.label, catScore(r, cat)]).filter(([, v]) => v != null && v < 80);
@@ -252,7 +265,7 @@
     const q = S.q.trim().toLowerCase();
     const rows = inPeriod(S.reviews, periodStart()).filter(inProp).filter((r) =>
       (!S.ch || r.channel === S.ch) && (!S.low || isLow(r)) && (!S.priv || r.private_feedback) && (!S.noreply || !replied(r)) &&
-      (!q || [r.headline, r.positive, r.negative, r.private_feedback].some((t) => t && t.toLowerCase().includes(q))));
+      (!q || [r.headline, r.positive, r.negative, r.private_feedback, ...Object.values((r.tr && r.tr.ja) || {})].some((t) => t && t.toLowerCase().includes(q))));
     document.querySelectorAll("#vf-ch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.ch)));
     $("vf-low").checked = S.low; $("vf-priv").checked = S.priv; $("vf-noreply").checked = S.noreply;
     $("voice-sum").textContent = rows.length + "件(平均 " + fmt1(avg(rows.map((r) => r.o100).filter((v) => v != null))) + "点・100点換算)";

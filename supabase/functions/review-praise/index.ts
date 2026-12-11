@@ -5,6 +5,7 @@
 //    (Secrets: LINE_CHANNEL_ACCESS_TOKEN, LIFF_URL)。ホストへの非公開コメントは清掃員には送らない
 // 4. オーナー:新しい清掃のレビューを1通の文章にまとめて cleaning_messages に入れる(line-send が LINE で送る)
 // ゲストの名前はデータベースに持っていない。
+import { whyLabel, whyText } from "../_shared/why.ts";
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const GKEY = Deno.env.get("GOOGLE_TRANSLATE_KEY") ?? "";
@@ -93,6 +94,9 @@ Deno.serve(async (_req) => {
 
     // 翻訳:オーナー用の日本語(新しいものから)と、各清掃員の言語
     let translated = await ensureTr(voices, "ja", true);
+    // レビュー分析画面(オーナー用)のため、清掃以外のレビューも日本語に訳しておく(1回最大75件)
+    const rest: Rev[] = await db("reviews?tr->ja=is.null&or=(language.is.null,language.not.like.ja*)&order=submitted_at.desc&limit=75&select=id,headline,positive,negative,private_feedback,language,tr");
+    for (let i = 0; i < rest.length; i += 25) translated += await ensureTr(rest.slice(i, i + 25), "ja", true);
     for (const l of LANGS) {
       const ids = new Set(praise.filter((p: { cleaner_id: string }) => asLang(cOf[p.cleaner_id]?.lang) === l).map((p: { review_id: number }) => p.review_id));
       if (l !== "ja" && ids.size) translated += await ensureTr(voices.filter((v) => ids.has(v.id)), l, false);
@@ -115,6 +119,10 @@ Deno.serve(async (_req) => {
             { type: "text", text: tr(issue ? "iTitle" : "title", l), weight: "bold", size: "md", color: issue ? "#b4541a" : "#a06a00", wrap: true },
             { type: "text", text: tr(issue ? "iLead" : "lead", l, { d: dateLabel(p.job_date, l), p: pName[v.property_id] ?? "" }), size: "sm", wrap: true, color: "#18202c" },
             { type: "text", text: score + "  " + tr("clean", l) + " " + cleanScore(v), size: "sm", color: issue ? "#b4541a" : "#d99a00", weight: "bold" },
+            { type: "box", layout: "vertical", backgroundColor: issue ? "#fdf1e8" : "#fbf5e3", cornerRadius: "6px", paddingAll: "8px", contents: [
+              { type: "text", text: whyLabel(l), size: "xs", weight: "bold", color: issue ? "#b4541a" : "#8a5a00" },
+              { type: "text", text: whyText(v, p.kind, l), size: "xs", wrap: true, color: "#18202c" },
+            ] },
             ...(text ? [{ type: "text", text: "“" + text + "”", size: "sm", wrap: true, color: "#5b6676" }] : []),
             { type: "text", text: tr(issue ? "iNext" : "thanks", l), size: "sm", wrap: true, color: "#18202c", weight: "bold" },
           ] },
