@@ -71,8 +71,34 @@ async function ensureTr(list: Rev[], l: Lang, withPrivate: boolean) {
 const cleanScore = (v: Rev) => (v.channel === "airbnb" ? v.scores?.cleanliness : v.scores?.clean) + (v.scale === 5 ? " / 5" : " / 10");
 const pick = (v: Rev, l: Lang, k: typeof FIELDS[number]) => (v.tr?.[l]?.[k] ?? v[k] ?? "") as string;
 
-Deno.serve(async (_req) => {
+// 清掃員向けの LINE カード(1件分)
+function bubble(v: Rev, p: { job_date: string; kind: string }, l: Lang, pName: Record<number, string>) {
+        const issue = p.kind === "issue";
+        const text = (issue ? [pick(v, l, "negative"), pick(v, l, "positive")] : [pick(v, l, "positive")]).filter(Boolean).join("\n").slice(0, 300);
+        const score = v.scale === 5 ? "★".repeat(Math.round(Number(v.overall))) : v.overall + " / 10";
+        return {
+          type: "bubble",
+          body: { type: "box", layout: "vertical", spacing: "sm", contents: [
+            { type: "text", text: tr(issue ? "iTitle" : "title", l), weight: "bold", size: "md", color: issue ? "#b4541a" : "#a06a00", wrap: true },
+            { type: "text", text: tr(issue ? "iLead" : "lead", l, { d: dateLabel(p.job_date, l), p: pName[v.property_id] ?? "" }), size: "sm", wrap: true, color: "#18202c" },
+            { type: "text", text: score + "  " + tr("clean", l) + " " + cleanScore(v), size: "sm", color: issue ? "#b4541a" : "#d99a00", weight: "bold" },
+            { type: "box", layout: "vertical", backgroundColor: issue ? "#fdf1e8" : "#fbf5e3", cornerRadius: "6px", paddingAll: "8px", contents: [
+              { type: "text", text: whyLabel(l), size: "xs", weight: "bold", color: issue ? "#b4541a" : "#8a5a00" },
+              { type: "text", text: whyText(v, p.kind, l), size: "xs", wrap: true, color: "#18202c" },
+            ] },
+            ...(text ? [{ type: "text", text: "“" + text + "”", size: "sm", wrap: true, color: "#5b6676" }] : []),
+            { type: "text", text: tr(issue ? "iNext" : "thanks", l), size: "sm", wrap: true, color: "#18202c", weight: "bold" },
+          ] },
+          footer: { type: "box", layout: "vertical", contents: [
+            { type: "button", style: "primary", height: "sm", color: "#1d4f91", action: { type: "uri", label: tr("btn", l), uri: LIFF_URL + "?tab=voice" } },
+          ] },
+        };
+}
+
+Deno.serve(async (req) => {
   try {
+    const opt = await req.json().catch(() => ({}));
+    if (opt?.test === "owner") return json(await testToOwner());
     const r = await fetch(SB_URL + "/rest/v1/rpc/refresh_review_praise", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, body: "{}" });
     const added = r.ok ? await r.json() : null;
 
@@ -109,28 +135,7 @@ Deno.serve(async (_req) => {
     for (const [cid, list] of Object.entries(byCleaner)) {
       const c = cOf[cid]; if (!c?.active || !c.line_user_id || !LINE_TOKEN) continue;
       const l = asLang(c.lang);
-      const bubbles = list.slice(0, 10).map((p) => {
-        const v = rOf[p.review_id], issue = p.kind === "issue";
-        const text = (issue ? [pick(v, l, "negative"), pick(v, l, "positive")] : [pick(v, l, "positive")]).filter(Boolean).join("\n").slice(0, 300);
-        const score = v.scale === 5 ? "★".repeat(Math.round(Number(v.overall))) : v.overall + " / 10";
-        return {
-          type: "bubble",
-          body: { type: "box", layout: "vertical", spacing: "sm", contents: [
-            { type: "text", text: tr(issue ? "iTitle" : "title", l), weight: "bold", size: "md", color: issue ? "#b4541a" : "#a06a00", wrap: true },
-            { type: "text", text: tr(issue ? "iLead" : "lead", l, { d: dateLabel(p.job_date, l), p: pName[v.property_id] ?? "" }), size: "sm", wrap: true, color: "#18202c" },
-            { type: "text", text: score + "  " + tr("clean", l) + " " + cleanScore(v), size: "sm", color: issue ? "#b4541a" : "#d99a00", weight: "bold" },
-            { type: "box", layout: "vertical", backgroundColor: issue ? "#fdf1e8" : "#fbf5e3", cornerRadius: "6px", paddingAll: "8px", contents: [
-              { type: "text", text: whyLabel(l), size: "xs", weight: "bold", color: issue ? "#b4541a" : "#8a5a00" },
-              { type: "text", text: whyText(v, p.kind, l), size: "xs", wrap: true, color: "#18202c" },
-            ] },
-            ...(text ? [{ type: "text", text: "“" + text + "”", size: "sm", wrap: true, color: "#5b6676" }] : []),
-            { type: "text", text: tr(issue ? "iNext" : "thanks", l), size: "sm", wrap: true, color: "#18202c", weight: "bold" },
-          ] },
-          footer: { type: "box", layout: "vertical", contents: [
-            { type: "button", style: "primary", height: "sm", color: "#1d4f91", action: { type: "uri", label: tr("btn", l), uri: LIFF_URL + "?tab=voice" } },
-          ] },
-        };
-      });
+      const bubbles = list.slice(0, 10).map((p) => bubble(rOf[p.review_id], p, l, pName));
       const hasIssue = list.some((p) => p.kind === "issue");
       const msg = { type: "flex", altText: tr(hasIssue ? "iTitle" : "title", l), contents: bubbles.length === 1 ? bubbles[0] : { type: "carousel", contents: bubbles } };
       const res = await fetch("https://api.line.me/v2/bot/message/push", {
@@ -154,7 +159,7 @@ Deno.serve(async (_req) => {
         const issue = v.kind === "issue";
         const txt = (issue ? [pick(v, "ja", "negative"), pick(v, "ja", "positive")] : [pick(v, "ja", "positive")]).filter(Boolean).join(" ").replace(/\s+/g, " ").slice(0, 90);
         const priv = pick(v, "ja", "private_feedback").replace(/\s+/g, " ").slice(0, 60);
-        return (issue ? "⚠ " : "👍 ") + md(v.submitted_at) + " " + (pName[v.property_id] ?? "") + "(" + who(v.id) + ")清潔さ " + cleanScore(v) +
+        return (issue ? "⚠ " : "👍 ") + md(v.submitted_at) + " " + (pName[v.property_id] ?? "") + "(" + who(v.id) + ")清潔さ " + cleanScore(v) + "\n " + whyText(v, v.kind ?? "praise", "ja") +
           (txt ? "\n 「" + txt + (txt.length >= 90 ? "…" : "") + "」" : "") + (priv ? "\n 非公開コメント:「" + priv + "」" : "");
       };
       const iss = fresh.filter((v) => v.kind === "issue"), good = fresh.filter((v) => v.kind !== "issue");
@@ -171,3 +176,42 @@ Deno.serve(async (_req) => {
     return json({ ok: false, error: String((e as Error)?.message ?? e).slice(0, 300) }, 500);
   }
 });
+
+// テスト送信:オーナーの LINE に、清掃員に届くカード(日本語、ほめ言葉とご意見を1件ずつ)を送る。データは変更しない
+// 呼び方:POST {"test":"owner"}
+async function testToOwner() {
+  const owners: Array<{ line_user_id: string | null }> = await db("owner_line?select=line_user_id");
+  const to = owners.map((o) => o.line_user_id).filter(Boolean) as string[];
+  if (!to.length || !LINE_TOKEN) return { ok: false, error: "no owner line" };
+  const pr = await db("review_praise?select=review_id,job_date,kind&order=job_date.desc");
+  const pick1 = (k: string) => pr.find((p: { kind: string }) => p.kind === k);
+  const ps = [pick1("praise"), pick1("issue")].filter(Boolean);
+  const rv: Rev[] = await db("reviews?id=in." + inList(ps.map((p: { review_id: number }) => p.review_id)) + "&select=id,property_id,channel,overall,scale,scores,tags,headline,positive,negative,private_feedback,language,tr,submitted_at,owner_notified_at");
+  const props = await db("properties?select=id,name");
+  const pName: Record<number, string> = Object.fromEntries(props.map((p: { id: number; name: string }) => [p.id, p.name]));
+  const bubbles = ps.map((p: { review_id: number; job_date: string; kind: string }) => bubble(rv.find((v) => v.id === p.review_id)!, p, "ja", pName));
+  // オーナー向け毎日のまとめ(見本):本番と同じ書式
+  const cl = await db("review_praise?review_id=in." + inList(ps.map((p: { review_id: number }) => p.review_id)) + "&select=review_id,job_date,cleaner_id");
+  const cn = cl.length ? await db("cleaners?id=in." + inList([...new Set<string>(cl.map((c: { cleaner_id: string }) => c.cleaner_id))]) + "&select=id,name") : [];
+  const nm = Object.fromEntries(cn.map((c: { id: string; name: string }) => [c.id, c.name]));
+  const sum = ps.map((p: { review_id: number; kind: string }) => {
+    const v = rv.find((x) => x.id === p.review_id)!, issue = p.kind === "issue";
+    const who = cl.filter((c: { review_id: number }) => c.review_id === v.id);
+    const txt = (issue ? [pick(v, "ja", "negative"), pick(v, "ja", "positive")] : [pick(v, "ja", "positive")]).filter(Boolean).join(" ").replace(/\s+/g, " ").slice(0, 90);
+    const priv = pick(v, "ja", "private_feedback").replace(/\s+/g, " ").slice(0, 60);
+    return (issue ? "⚠ " : "👍 ") + md(v.submitted_at) + " " + (pName[v.property_id] ?? "") + "(" + (who.length ? "清掃 " + md(who[0].job_date + "T03:00:00Z") + " " + who.map((c: { cleaner_id: string }) => (nm[c.cleaner_id] ?? "") + "さん").join("・") : "担当不明") + ")清潔さ " + cleanScore(v) +
+      "\n " + whyText(v, p.kind, "ja") + (txt ? "\n 「" + txt + (txt.length >= 90 ? "…" : "") + "」" : "") + (priv ? "\n 非公開コメント:「" + priv + "」" : "");
+  });
+  const iss = ps.filter((p: { kind: string }) => p.kind === "issue").length;
+  const summary = "【テスト送信・オーナー向けまとめの見本】\n【お客様の声・清掃】ご意見 " + iss + "件 / ほめ言葉 " + (ps.length - iss) + "件\n" + sum.join("\n") + "\n清掃スケジュールの「お客様の声」で全件を見られます。";
+  const msgs = [
+    { type: "text", text: summary },
+    { type: "text", text: "【テスト送信】清掃員には、次のようなカードが本人の言語で届きます(担当した清掃のレビューだけ。ホストへの非公開コメントは含みません)。左右にスワイプできます。" },
+    { type: "flex", altText: "【テスト】お客様の声(清掃員向け)", contents: { type: "carousel", contents: bubbles } },
+  ];
+  const res = await fetch("https://api.line.me/v2/bot/message/multicast", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + LINE_TOKEN },
+    body: JSON.stringify({ to, messages: msgs }),
+  });
+  return { ok: res.ok, status: res.status, sentTo: to.length, cards: bubbles.length, detail: res.ok ? null : (await res.text()).slice(0, 300) };
+}
