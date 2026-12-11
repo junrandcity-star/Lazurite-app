@@ -301,7 +301,7 @@ body { margin: 0; }
 
 
 /* ---- 2026-11-18 backlog ---- */
-.ctabs { grid-template-columns: repeat(4, 1fr); }
+.ctabs { grid-template-columns: repeat(5, 1fr); }
 .ctabs button { font-size: .8rem; }
 .ctabs button.has-today:not([aria-pressed="true"]) { border-color: var(--bad); color: var(--bad); }
 .ctabs .badge.now { background: var(--bad); }
@@ -385,3 +385,48 @@ td .members { font-weight: 500; margin-bottom: 2px; }
 .howto h4 { margin: 0 0 4px; }
 .howto ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
 .rep-done { font-size: .85rem; color: var(--done); }
+
+/* お客様の声(清掃へのほめ言葉) */
+.ctabs button { font-size: .72rem; padding: 9px 2px; }
+.ctabs .badge.good { background: #c58a00; }
+.v-lead { padding: 14px; background: #fff8e6; border-color: #f0d79a; }
+.v-lead p { margin: 4px 0 0; font-size: .88rem; }
+.v-big { font-weight: 700; font-size: 1.05rem; color: #8a5a00; }
+.v-card { padding: 12px 14px; }
+.v-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.v-stars { color: #d99a00; font-weight: 700; letter-spacing: 1px; }
+.v-prop { font-weight: 700; }
+.v-new { font-size: .7rem; font-weight: 700; color: #fff; background: #c58a00; border-radius: 999px; padding: 0 8px; }
+.v-meta { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+.v-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.v-tag { font-size: .74rem; background: #eaf5ee; color: #2f6f4f; border-radius: 999px; padding: 2px 9px; }
+.v-head-text { font-weight: 700; margin: 8px 0 0; }
+.v-text { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.v-orig { margin-top: 6px; font-size: .8rem; color: var(--muted); }
+.v-orig p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 0; }
+@media (prefers-color-scheme: dark) { .v-lead { background: #2d2614; border-color: #5a4a1f; } .v-big { color: #e8c27a; } .v-tag { background: #1f3328; color: #8fd1ad; } }
+
+/* ご意見(清掃の不満)とオーナーの一覧 */
+.v-card.issue { border-left: 4px solid #d07a2a; }
+.v-lead.issue { background: #fff2e8; border-color: #f0c39a; }
+.v-tag.neg { background: #fdeee4; color: #b4541a; }
+.v-text.neg b, .v-text.priv b { font-size: .78rem; color: #b4541a; margin-right: 4px; }
+.v-text.priv { background: var(--accent-soft, #eef3fb); border-radius: 8px; padding: 6px 10px; }
+.v-text.priv b { color: var(--muted); }
+.v-kind { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 9px; background: #fff3d6; color: #8a5a00; }
+.v-kind.issue { background: #fdeee4; color: #b4541a; }
+.ov { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
+.ov-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ov-filters select { font: inherit; font-size: .85rem; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: inherit; }
+.ov .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.ov .seg button { font-size: .8rem; padding: 4px 12px; border: 0; background: var(--surface); color: var(--muted); cursor: pointer; }
+.ov .seg button + button { border-left: 1px solid var(--line); }
+.ov .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); font-weight: 700; }
+@media (prefers-color-scheme: dark) { .v-lead.issue { background: #33241a; border-color: #6a4426; } .v-tag.neg, .v-kind.issue { background: #3a2418; color: #f0a76b; } .v-kind { background: #2d2614; color: #e8c27a; } }
+
+/* お客様の声:届いた理由 */
+.v-why { margin: 8px 0; padding: 8px 10px; border-radius: 8px; background: #fbf5e3; font-size: 13px; line-height: 1.5; }
+.v-why b { display: block; font-size: 12px; color: #8a5a00; margin-bottom: 2px; }
+.v-why.issue { background: #fdf1e8; }
+.v-why.issue b { color: #b4541a; }
+@media (prefers-color-scheme: dark) { .v-why { background: #3a3220; } .v-why.issue { background: #3d2a1e; } .v-why b { color: #f0c870; } .v-why.issue b { color: #f4a46c; } }

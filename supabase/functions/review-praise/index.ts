@@ -1,4 +1,5 @@
 // 清掃についてのお客様の声(ほめ言葉・ご意見)を、担当清掃員とオーナーに届ける(毎日 10:05 JST に pg_cron から呼ぶ)
+// ひも付けと翻訳は毎日。LINE の通知は週1回(月曜)に1週間分をまとめて送る(SEND_DOW。{"send":true} で曜日に関係なく送る)
 // 1. refresh_review_praise():清掃に関するレビューを、そのお客様が泊まる前に清掃した清掃員にひも付ける(kind: praise / issue)
 // 2. Google 翻訳(Secrets: GOOGLE_TRANSLATE_KEY)して reviews.tr に保存:清掃員の言語と、オーナー用の日本語
 // 3. 清掃員:まだ知らせていないものを清掃員ごとに LINE で1通(カルーセル)にまとめて送る
@@ -14,6 +15,7 @@ const LIFF_URL = Deno.env.get("LIFF_URL") ?? "https://liff.line.me/2012785420-TT
 type Lang = "ja" | "en" | "th" | "ne" | "vi";
 const LANGS: Lang[] = ["ja", "en", "th", "ne", "vi"];
 const asLang = (l: unknown): Lang => (LANGS.includes(l as Lang) ? (l as Lang) : "ja");
+const SEND_DOW = 1;   // 通知を送る曜日(0=日 1=月 … 6=土、日本時間)
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 
 const T: Record<string, Record<Lang, string>> = {
@@ -128,6 +130,10 @@ Deno.serve(async (req) => {
       if (l !== "ja" && ids.size) translated += await ensureTr(voices.filter((v) => ids.has(v.id)), l, false);
     }
 
+    // ここから通知。週1回(月曜)だけ、たまった1週間分をまとめて送る
+    const dow = new Date(Date.now() + 9 * 3600e3).getUTCDay();
+    if (dow !== SEND_DOW && opt?.send !== true) return json({ ok: true, added, translated, sent: 0, owner: 0, note: "notify on day " + SEND_DOW });
+
     // 清掃員:まだ知らせていないものを清掃員ごとに1通(最大10件)
     let sent = 0;
     const byCleaner: Record<string, Array<{ review_id: number; job_date: string; kind: string }>> = {};
@@ -163,8 +169,8 @@ Deno.serve(async (req) => {
           (txt ? "\n 「" + txt + (txt.length >= 90 ? "…" : "") + "」" : "") + (priv ? "\n 非公開コメント:「" + priv + "」" : "");
       };
       const iss = fresh.filter((v) => v.kind === "issue"), good = fresh.filter((v) => v.kind !== "issue");
-      const body = "【お客様の声・清掃】ご意見 " + iss.length + "件 / ほめ言葉 " + good.length + "件\n" +
-        [...iss, ...good].slice(0, 8).map(line).join("\n") + (fresh.length > 8 ? "\nほか " + (fresh.length - 8) + "件" : "") +
+      const body = "【お客様の声・清掃(この1週間)】ご意見 " + iss.length + "件 / ほめ言葉 " + good.length + "件\n" +
+        [...iss, ...good].slice(0, 15).map(line).join("\n") + (fresh.length > 15 ? "\nほか " + (fresh.length - 15) + "件" : "") +
         "\n清掃スケジュールの「お客様の声」で全件を見られます。";
       await db("cleaning_messages", "POST", { audience: "owner", kind: "review", body: body.slice(0, 4800) });
       for (let i = 0; i < fresh.length; i += 100) await db("reviews?id=in." + inList(fresh.slice(i, i + 100).map((v) => v.id)), "PATCH", { owner_notified_at: new Date().toISOString() });
@@ -186,11 +192,12 @@ async function testToOwner() {
   const pr = await db("review_praise?select=review_id,job_date,kind&order=job_date.desc");
   const pick1 = (k: string) => pr.find((p: { kind: string }) => p.kind === k);
   const ps = [pick1("praise"), pick1("issue")].filter(Boolean);
+  if (!ps.length) return { ok: false, error: "no attributed voices yet" };
   const rv: Rev[] = await db("reviews?id=in." + inList(ps.map((p: { review_id: number }) => p.review_id)) + "&select=id,property_id,channel,overall,scale,scores,tags,headline,positive,negative,private_feedback,language,tr,submitted_at,owner_notified_at");
   const props = await db("properties?select=id,name");
   const pName: Record<number, string> = Object.fromEntries(props.map((p: { id: number; name: string }) => [p.id, p.name]));
   const bubbles = ps.map((p: { review_id: number; job_date: string; kind: string }) => bubble(rv.find((v) => v.id === p.review_id)!, p, "ja", pName));
-  // オーナー向け毎日のまとめ(見本):本番と同じ書式
+  // オーナー向けのまとめ(見本):本番と同じ書式
   const cl = await db("review_praise?review_id=in." + inList(ps.map((p: { review_id: number }) => p.review_id)) + "&select=review_id,job_date,cleaner_id");
   const cn = cl.length ? await db("cleaners?id=in." + inList([...new Set<string>(cl.map((c: { cleaner_id: string }) => c.cleaner_id))]) + "&select=id,name") : [];
   const nm = Object.fromEntries(cn.map((c: { id: string; name: string }) => [c.id, c.name]));
@@ -203,7 +210,7 @@ async function testToOwner() {
       "\n " + whyText(v, p.kind, "ja") + (txt ? "\n 「" + txt + (txt.length >= 90 ? "…" : "") + "」" : "") + (priv ? "\n 非公開コメント:「" + priv + "」" : "");
   });
   const iss = ps.filter((p: { kind: string }) => p.kind === "issue").length;
-  const summary = "【テスト送信・オーナー向けまとめの見本】\n【お客様の声・清掃】ご意見 " + iss + "件 / ほめ言葉 " + (ps.length - iss) + "件\n" + sum.join("\n") + "\n清掃スケジュールの「お客様の声」で全件を見られます。";
+  const summary = "【テスト送信・オーナー向けまとめの見本】\n【お客様の声・清掃(この1週間)】ご意見 " + iss + "件 / ほめ言葉 " + (ps.length - iss) + "件\n" + sum.join("\n") + "\n清掃スケジュールの「お客様の声」で全件を見られます。";
   const msgs = [
     { type: "text", text: summary },
     { type: "text", text: "【テスト送信】清掃員には、次のようなカードが本人の言語で届きます(担当した清掃のレビューだけ。ホストへの非公開コメントは含みません)。左右にスワイプできます。" },

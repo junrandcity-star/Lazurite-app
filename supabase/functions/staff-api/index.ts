@@ -126,7 +126,7 @@ async function loadVoices(me: Me) {
   const pids = [...new Set<number>(rv.map((v: { property_id: number }) => v.property_id))];
   const pn = pids.length ? await db("properties?id=in." + inList(pids) + "&select=id,name") : [];
   const nameOf: Record<number, string> = Object.fromEntries(pn.map((p: { id: number; name: string }) => [p.id, p.name]));
-  const weekAgo = plusDaysISO(-7);
+  const weekAgo = plusDaysISO(-14);   // 通知は週1回なので、NEW 表示は2週間
   return praise.map((p: { review_id: number; job_date: string; created_at: string; silent: boolean; kind: string }) => {
     const v = rv.find((x: { id: number }) => x.id === p.review_id);
     if (!v) return null;
