@@ -203,7 +203,7 @@
 - 本番のページ:`cleaning.html` / `staff.html` / `css/cleaning.css` / `js/cleaning.js` / `img/`(試験 `test/` と同じ内容。試験の帯と「試験版」表示を外しただけ)。`index.html` のアプリ一覧の清掃スケジュールを試作品から本番ページに変更。`js/app.js` は試験版と同じ(`#todo` で Todo タブを開く)。
 - これからの変更は、試験 `test/` で確認 → 本番のファイルにも同じ変更を入れる(cleaning.js は同一内容に保つ)。
 
-### 2026-12-11 翌日の清掃の希望・オーナーへの LINE の色分け(試験環境のみ。本番はじゅんさんの確認後)
+### 2026-12-11 翌日の清掃の希望・オーナーへの LINE の色分け(試験 12/11、本番 12/12 に反映)
 - メイン担当は、次のお客様がチェックアウト日に入らない清掃に限り「翌日なら行ける」で翌日の時間を希望できる(LINE の依頼カード・アプリの「行けない」画面)。
   - データベース `cleaning_propose`:状態を `adjust`(調整中)にし、施設の他のメンバーへ「代わりのお願い」(`helper = true`、メッセージ kind `help`)。オーナーに【調整中】。
   - 代わりの人が OK → トリガー `cleaning_helper_answer` がメイン担当と他の依頼を終わらせ(kind `filled`)、オーナーに【OK・代わり】。
@@ -211,5 +211,5 @@
   - オーナーの判断 `cleaning_decide`:翌日でOK → `shift_days = 1`、`job_date` = チェックアウトの翌日(毎時の同期で戻さない)、清掃員に kind `moved`。自分で手配 → 状態 `cant`、清掃員に kind `released`。アプリの調整中のカードからも決められる。
   - 翌日に決めた後でチェックアウト日にチェックインが入ったら、毎時の同期が清掃日を戻して返事をもらい直し(kind `change`)、オーナーに【至急・要対応】(kind `conflict`)。
 - オーナーへの LINE は緊急度で色分けしたカード(`ownerBubble`):至急=赤い帯、要対応=赤、調整中=オレンジ、OK=青、開始=紫、完了=緑、報告=灰。お客様の声の週報だけは文字のまま。
-- 移行:`supabase/migrations/20261212_next_day.sql`(試験に適用済み。本番は未適用)。Edge Function は line-send・line-webhook・staff-api を試験に配置済み。
+- 移行:`supabase/migrations/20261212_next_day.sql`(試験・本番とも適用済み)。Edge Function は line-send・line-webhook・staff-api を両方に配置済み。本番のページ js/cleaning.js・css/cleaning.css も同じ内容。
 - 動作確認:`node --experimental-strip-types tools/linetest/run_nextday.mjs`、`tools/check_nextday.py`(清掃員画面)、`tools/check_nextday_owner.py`(オーナー画面)。SQL の流れはトランザクション内で確認済み(代わりの OK・全員不可→判断→翌日→予約が入って戻る・自分で手配)。
