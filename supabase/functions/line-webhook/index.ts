@@ -5,8 +5,8 @@
 // - 清掃員がボタンを押したら(OK・時間/行けない/清掃を始める/清掃が終わった)、アプリに記録してオーナーに知らせる
 // Secrets: LINE_CHANNEL_SECRET(署名の確認用)、LINE_CHANNEL_ACCESS_TOKEN(返信用)
 // LINE からの呼び出しなので verify_jwt は false。代わりに署名(X-Line-Signature)を確認する。
-import { cantText } from "../_shared/actions.ts";
-import { asLang, dateLabel, db, finishBubble, jaDate, lateMinutes, lineApi, LINE_TOKEN, loadJob, nowJST, pb, startBubble, timeChoices, tr, type Lang } from "../_shared/line.ts";
+import { cantText, proposeNextDay } from "../_shared/actions.ts";
+import { addDays, asLang, dateLabel, db, finishBubble, jaDate, lateMinutes, lineApi, LINE_TOKEN, loadJob, nextDayOk, nowJST, pb, rpc, startBubble, timeChoices, tr, type Lang } from "../_shared/line.ts";
 
 const SECRET = Deno.env.get("LINE_CHANNEL_SECRET") ?? "";
 
@@ -77,9 +77,29 @@ async function linkByCode(code: string, lineUserId: string): Promise<Lang | null
 const toOwners = (body: string, kind: string, reservationId: number, cleanerId: string) =>
   db("cleaning_messages", "POST", { audience: "owner", kind, body, reservation_id: reservationId, cleaner_id: cleanerId });
 
+// an owner pressed "next day is fine" / "I will arrange it" (only LINE accounts linked to an owner login)
+async function onOwnerPostback(token: string, lineUserId: string, q: URLSearchParams) {
+  const o = await db("owner_line?line_user_id=eq." + encodeURIComponent(lineUserId) + "&select=user_id");
+  if (!o.length) return reply(token, [text("オーナーとして連携していない LINE からは操作できません。")]);
+  const r = Number(q.get("r")), cId = q.get("c") ?? "", yes = q.get("a") === "oyes";
+  if (!Number.isFinite(r) || !cId) return reply(token, [text("この依頼は見つかりませんでした。")]);
+  // who pressed: the cleaner record with the same LINE (owners who also clean), else "オーナー"
+  const same = await db("cleaners?line_user_id=eq." + encodeURIComponent(lineUserId) + "&select=name");
+  const who = same[0]?.name ?? "オーナー";
+  const res = await rpc("cleaning_decide", { p_r: r, p_c: cId, p_yes: yes, p_who: who });
+  if (res?.ok) return reply(token, [text(yes ? "翌日の清掃で決定しました。清掃員に知らせました。" : "「自分で手配する」で記録しました。清掃員には今回は不要と伝えました。アプリの「代わりの人に依頼」から手配できます。")]);
+  if (res?.code === "decided") {
+    const how = res.status === "ok" && res.shift === 1 ? "翌日の清掃で決定済み" : res.status === "cant" ? "「自分で手配する」で決定済み" : "すでに別の方に決まっているか、変更されています";
+    return reply(token, [text("この件は" + how + "です。")]);
+  }
+  if (res?.code === "conflict") return reply(token, [text("翌日より前に次のチェックインが入ったため、翌日の清掃にはできません。アプリで代わりの手配をしてください。")]);
+  return reply(token, [text("この依頼は変更または取り消されています。")]);
+}
+
 // a cleaner pressed a button
 async function onPostback(token: string, lineUserId: string, data: string) {
   const q = new URLSearchParams(data);
+  if (q.get("o") === "1") return onOwnerPostback(token, lineUserId, q);
   const a = q.get("a") ?? "", r = Number(q.get("r")), cId = q.get("c") ?? "", t = q.get("t");
   const cl = await db("cleaners?line_user_id=eq." + encodeURIComponent(lineUserId) + "&select=id,name,lang");
   const me = cl.find((x: { id: string }) => x.id === cId);
@@ -92,6 +112,20 @@ async function onPostback(token: string, lineUserId: string, data: string) {
   const patch = (body: Record<string, unknown>) =>
     db("cleaning_assignments?reservation_id=eq." + r + "&cleaner_id=eq." + cId + "&status=eq." + st, "PATCH", { ...body, updated_at: new Date().toISOString() });
   if (st === "done") return reply(token, [text(tr("already", lang))]);
+  if (st === "adjust") return reply(token, [text(tr("adjusting", lang))]);
+  const helperAnswer = j.asg.helper && st === "wait"; // "can you cover?": the database tells the owner
+
+  if (a === "next") {
+    if (!nextDayOk(j)) return reply(token, [text(tr(j.nextIn && j.co && j.nextIn <= j.co ? "noNext" : "gone", lang))]);
+    const nd = addDays(j.co!, 1), choices = timeChoices(j.out, j.inT, j.dur);
+    if (!t) {
+      const items = choices.map((v) => ({ type: "action", action: { type: "postback", label: v, data: pb("next", r, cId, "&t=" + v), displayText: dateLabel(nd, lang) + " " + v } }));
+      return reply(token, [{ type: "text", text: tr("pickNext", lang, { d: dateLabel(nd, lang) }), quickReply: { items } }]);
+    }
+    const res = await proposeNextDay(j, cId, t);
+    if (res === "ok") return reply(token, [text(tr("gotNext", lang, { d: dateLabel(nd, lang), t }))]);
+    return reply(token, [text(tr(res === "noNext" ? "noNext" : "gone", lang))]);
+  }
 
   if (a === "ok") {
     if (!["wait", "ok", "cant"].includes(st) || j.date < now.date) return reply(token, [text(tr("gone", lang))]);
@@ -102,7 +136,7 @@ async function onPostback(token: string, lineUserId: string, data: string) {
     }
     if (!choices.includes(t)) return reply(token, [text(tr("gone", lang))]);
     if (!(await patch({ status: "ok", plan_time: t })).length) return reply(token, [text(tr("gone", lang))]);
-    await toOwners("【OK】" + who + " " + where + " " + t + " から", "ok", r, cId);
+    if (!helperAnswer) await toOwners("【OK】" + who + " " + where + " " + t + " から", "ok", r, cId);
     const got = text(tr("gotOk", lang, { d: dateLabel(j.date, lang), p: j.prop, t }));
     // accepted on the cleaning day itself (after the 7:55 morning message): give the start button now
     if (j.date === now.date) {
@@ -114,8 +148,8 @@ async function onPostback(token: string, lineUserId: string, data: string) {
     if (!["wait", "ok"].includes(st) || j.date < now.date) return reply(token, [text(tr("gone", lang))]);
     if (!(await patch({ status: "cant", plan_time: null })).length) return reply(token, [text(tr("gone", lang))]);
     const sameDay = j.date === now.date;
-    await toOwners(cantText(who, where, sameDay), "cant", r, cId);
-    return reply(token, [text(tr("gotCant", lang) + (sameDay ? "\n" + tr("urgentCall", lang) : ""))]);
+    if (!helperAnswer) await toOwners(cantText(who, where, sameDay), "cant", r, cId);
+    return reply(token, [text(tr("gotCant", lang) + (sameDay && !helperAnswer ? "\n" + tr("urgentCall", lang) : ""))]);
   }
   const doneButton = () => finishBubble(j.date!, j.prop, j.asg!.start_time ?? now.hm, r, cId, lang);
   if (a === "start") {

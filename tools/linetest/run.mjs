@@ -31,7 +31,7 @@ await H.postback('U_anan', 'a=ok&r=1&c=' + C1 + '&t=10:30');
 show(' ok reply');
 check(asg(1, C1).status === 'ok' && asg(1, C1).plan_time === '10:30', 'saved ok 10:30');
 const ownerOk = LINE.filter((l) => l.path === 'multicast').pop();
-console.log(' owner got:', ownerOk.body.messages[0].text);
+console.log(' owner got:', ownerOk.body.messages[0].altText);
 // remind after answering -> stale
 DB.cleaning_messages.push({ id: 104, audience: 'cleaner', cleaner_id: C1, reservation_id: 1, kind: 'remind', body: 'x', delivered_at: null });
 await H.dispatch(); check(DB.cleaning_messages.find((m) => m.id === 104).send_status === 'stale', 'remind after reply is stale');
@@ -49,10 +49,10 @@ await H.dispatch(); show(' today msg');
 { const b = JSON.stringify(H.lastLine().body); check(b.includes('a=start') && b.includes('report=before&r=3'), 'today: start title, start + before buttons'); }
 await H.postback('U_anan', 'a=start&r=3&c=' + C1); show(' start'); check(asg(3, C1).status === 'work', 'started');
 { const b = JSON.stringify(LINE.filter((l) => l.path === 'reply').pop().body); check(b.indexOf('report=after&r=3') < b.indexOf('a=done'), 'finish card: report button above finish'); }
-console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text);
+console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText);
 await H.postback('U_anan', 'a=start&r=3&c=' + C1); show(' start again');
 await H.postback('U_anan', 'a=done&r=3&c=' + C1); show(' done'); check(asg(3, C1).status === 'done', 'done');
-console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text);
+console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText);
 await H.postback('U_anan', 'a=done&r=3&c=' + C1); show(' done again');
 
 // 5b. OK on the cleaning day itself -> reply carries the start button
@@ -67,7 +67,7 @@ DB.cleaners[1].line_user_id = null;
 // 6. can't go
 DB.cleaning_assignments.push({ reservation_id: 4, cleaner_id: C1, job_date: H.plus(2), status: 'wait', plan_time: null, start_time: null });
 await H.postback('U_anan', 'a=cant&r=4&c=' + C1); show(' cant'); check(asg(4, C1).status === 'cant', 'cant saved');
-console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text);
+console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText);
 
 // 7. cancel message for a cancelled reservation (assignment already removed), change message
 DB.cleaning_messages.push({ id: 106, audience: 'cleaner', cleaner_id: C1, reservation_id: 5, kind: 'cancel', body: '11/30 Laughter の清掃依頼は取り消し', delivered_at: null });

@@ -22,7 +22,7 @@ console.log('next guest of job1:', j1.nextIn, j1.guests);
 
 // actions
 let r = await H.api(T, { action: 'ok', r: 1, t: '10:30' }); console.log('ok:', JSON.stringify(r.body)); check(asg(1, C1).status === 'ok' && asg(1, C1).plan_time === '10:30', 'ok saved');
-console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text);
+console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText);
 r = await H.api(T, { action: 'ok', r: 1, t: '05:00' }); check(r.body.code === 'badTime', 'bad time');
 r = await H.api(T, { action: 'start', r: 1 }); check(r.body.code === 'onlyToday', 'start not today');
 r = await H.api(T, { action: 'start', r: 3 }); check(r.body.ok && asg(3, C1).status === 'work', 'start today');
@@ -45,20 +45,20 @@ r = await H.api(T, { action: 'ok', r: 1, t: '13:00' }); check(r.body.ok, 'last s
 // can't go after OK, on another day / on the cleaning day itself
 DB.cleaning_assignments.push({ reservation_id: 4, cleaner_id: C1, job_date: H.today, status: 'ok', plan_time: '11:00', start_time: null });
 r = await H.api(T, { action: 'cant', r: 4 }); check(r.body.ok, 'cant after ok');
-const urgent = LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text; console.log(' owner got:', urgent);
+const urgent = LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText; console.log(' owner got:', urgent);
 check(urgent.startsWith('【至急・要対応】'), 'same-day cant is urgent');
 // reports
 r = await H.api(T, { action: 'report_url' }); check(r.body.path.startsWith('reports/' + C1 + '/'), 'report photo in own folder');
 const good = 'reports/' + C1 + '/0123abcd-0123-4567-89ab-0123456789ab.jpg';
 r = await H.api(T, { action: 'report', r: 3, body: '浴室の電球が切れています', photos: [good] }); check(r.body.ok && DB.cleaning_reports.length === 1, 'report saved');
-console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text.replace(/\n/g, ' / '));
+console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText.replace(/\n/g, ' / '));
 r = await H.api(T, { action: 'report', r: 3, body: 'x', photos: ['reports/' + C2 + '/0123abcd-0123-4567-89ab-0123456789ab.jpg'] }); check(r.body.code === 'bad', 'cannot use another cleaner\'s photo in a report');
 r = await H.api(T, { action: 'report', r: 2, body: 'x', photos: [] }); check(r.body.code === 'gone', 'cannot report on another cleaner\'s job');
 r = await H.api(T, { action: 'report', r: 1, body: 'x', photos: [] }); check(r.body.code === 'gone', 'cannot report on a future job');
 const eleven = Array.from({ length: 11 }, () => good);
 r = await H.api(T, { action: 'report', r: 3, kind: 'before', body: '', photos: eleven }); check(r.body.code === 'bad', 'before: more than 10 photos refused');
 r = await H.api(T, { action: 'report', r: 3, kind: 'before', body: 'ゴミが多い', photos: [good] }); check(r.body.ok && DB.cleaning_reports.at(-1).kind === 'before', 'before report saved');
-console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].text.replace(/\n/g, ' / '));
+console.log(' owner got:', LINE.filter((l) => l.path === 'multicast').pop().body.messages[0].altText.replace(/\n/g, ' / '));
 const L2 = (await H.api(T, { action: 'load' })).body.data;
 check(L2.jobs.find((j) => j.id === 3).reports.length === 2 && L2.jobs.find((j) => j.id === 3).reports[1].kind === 'before', 'reports come back on load with kind');
 check(L2.props.find((p) => p.name === 'Laughter').dur === 180, 'cleaning time on load');

@@ -72,7 +72,7 @@ async function load(me: Me) {
   const [props, pcs, others, nextRes, areas] = await Promise.all([
     propIds.length ? db("properties?id=in." + inList(propIds) + "&select=id,name&order=name.asc") : [],
     propIds.length ? db("property_cleaning?property_id=in." + inList(propIds) + "&select=*") : [],
-    resIds.length ? db("cleaning_assignments?reservation_id=in." + inList(resIds) + "&cleaner_id=neq." + me.id + "&select=reservation_id,cleaner_id") : [],
+    resIds.length ? db("cleaning_assignments?reservation_id=in." + inList(resIds) + "&cleaner_id=neq." + me.id + "&select=reservation_id,cleaner_id,status,helper").then((xs: Array<{ helper: boolean; status: string }>) => xs.filter((x) => !x.helper || x.status === "ok")) : [],
     propIds.length ? db("reservations?property_id=in." + inList(propIds) + "&status=eq.confirmed&check_in=gte." + FROM + "&select=id,property_id,check_in,guests&order=check_in.asc") : [],
     memberIds.length ? db("guide_areas?property_id=in." + inList(memberIds) + "&order=sort.asc&select=*") : [],
   ]);
@@ -84,11 +84,12 @@ async function load(me: Me) {
 
   const jobs = mine.filter((a: { reservation_id: number }) => resOf[a.reservation_id] && nameOf[resOf[a.reservation_id].property_id]).map((a: Record<string, any>) => {
     const r = resOf[a.reservation_id];
-    const next = nextRes.find((n: { id: number; property_id: number; check_in: string }) => n.property_id === r.property_id && n.id !== a.reservation_id && n.check_in >= a.job_date);
+    const next = nextRes.find((n: { id: number; property_id: number; check_in: string }) => n.property_id === r.property_id && n.id !== a.reservation_id && n.check_in >= r.check_out);
     const co = others.filter((o: { reservation_id: number }) => o.reservation_id === a.reservation_id).map((o: { cleaner_id: string }) => ({ c: o.cleaner_id, st: "other" }));
     return {
-      id: a.reservation_id, prop: nameOf[r.property_id], date: a.job_date, nextIn: next ? next.check_in : null, guests: next ? next.guests : null,
-      asg: [{ c: me.id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done }, ...co],
+      id: a.reservation_id, prop: nameOf[r.property_id], date: a.job_date, co: r.check_out, nextIn: next ? next.check_in : null, guests: next ? next.guests : null,
+      asg: [{ c: me.id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done,
+        shift: a.shift_days ?? 0, helper: !!a.helper, propDate: a.prop_date, propTime: a.prop_time }, ...co],
       reports: reps.filter((x: { reservation_id: number }) => x.reservation_id === a.reservation_id).map((x: { body: string; photos: string[]; created_at: string; kind: string }) => ({ body: x.body, n: x.photos.length, at: x.created_at, kind: x.kind })),
     };
   }).sort((x: { date: string; prop: string }, y: { date: string; prop: string }) => x.date.localeCompare(y.date) || x.prop.localeCompare(y.prop));
@@ -148,7 +149,7 @@ async function loadVoices(me: Me) {
 async function handle(me: Me, action: string, b: Record<string, any>) {
   if (action === "load") return { ok: true, data: await load(me) };
 
-  if (["ok", "cant", "start", "done"].includes(action)) {
+  if (["ok", "cant", "start", "done", "next"].includes(action)) {
     const r = Number(b.r);
     if (!Number.isInteger(r)) return { ok: false, code: "gone" };
     const res = await cleanerAction(me, action, r, typeof b.t === "string" ? b.t : null);

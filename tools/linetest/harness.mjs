@@ -39,8 +39,11 @@ export const DB = {
   pay_confirms: [],
   cleaning_log: [],
   cleaning_reports: [],
+  review_praise: [],
+  reviews: [],
 };
 export const LINE = [];
+export const RPC = {}, RPC_CALLS = [];
 let msgId = 0;
 
 function parse(qs) {
@@ -79,6 +82,12 @@ globalThis.fetch = async (url, init = {}) => {
     const out = DB.cleaning_messages.filter((m) => !m.delivered_at).slice(0, body.lim);
     out.forEach((m) => { m.delivered_at = 'now'; m.send_status = 'sending'; });
     return ok(out.map((m) => ({ ...m })));
+  }
+  if (u.pathname.startsWith('/rest/v1/rpc/')) {
+    const name = u.pathname.slice('/rest/v1/rpc/'.length);
+    RPC_CALLS.push({ name, body });
+    if (!RPC[name]) throw new Error('rpc ' + name);
+    return ok(await RPC[name](body));
   }
   const table = u.pathname.replace('/rest/v1/', '');
   const { filters, opts } = parse(u.search.slice(1));

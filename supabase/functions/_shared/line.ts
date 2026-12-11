@@ -42,6 +42,19 @@ export const T: Record<string, Record<Lang, string>> = {
   tomorrowTitle: { ja: "明日の清掃", en: "Tomorrow's cleaning", th: "งานทำความสะอาดพรุ่งนี้", ne: "भोलिको सरसफाइ", vi: "Lịch dọn ngày mai" },
   tomorrowText: { ja: "明日の清掃をよろしくお願いします。当日、着いたら「清掃を始める」を押してください。", en: "Thank you for tomorrow's cleaning. When you arrive, please press \"Start cleaning\".", th: "ขอบคุณสำหรับงานทำความสะอาดพรุ่งนี้ เมื่อไปถึงแล้ว กรุณากด \"เริ่มทำความสะอาด\"", ne: "भोलिको सरसफाइका लागि धन्यवाद। पुगेपछि \"सरसफाइ सुरु\" थिच्नुहोस्।", vi: "Cảm ơn bạn cho lịch dọn ngày mai. Khi đến nơi, hãy bấm \"Bắt đầu dọn\"." },
   urgentCall: { ja: "今日の清掃です。LINE の電話で、すぐにオーナーに知らせてください。", en: "This cleaning is today. Please call the owner on LINE right away.", th: "งานนี้คือวันนี้ กรุณาโทรหาเจ้าของทาง LINE ทันที", ne: "यो सरसफाइ आजै हो। कृपया तुरुन्तै LINE बाट मालिकलाई फोन गर्नुहोस्।", vi: "Lịch dọn này là hôm nay. Hãy gọi ngay cho chủ nhà qua LINE." },
+  btnNext: { ja: "翌日なら行ける", en: "Next day is OK", th: "ไปได้วันถัดไป", ne: "भोलिपल्ट जान सक्छु", vi: "Ngày hôm sau thì được" },
+  pickNext: { ja: "翌日 {d} の何時から入れますか?下から選んでください。", en: "What time can you start the next day, {d}? Please choose below.", th: "วันถัดไป {d} เริ่มได้กี่โมง? กรุณาเลือกด้านล่าง", ne: "भोलिपल्ट {d} कति बजे सुरु गर्न सक्नुहुन्छ? तल छान्नुहोस्।", vi: "Ngày hôm sau {d}, bạn có thể bắt đầu lúc mấy giờ? Hãy chọn bên dưới." },
+  gotNext: { ja: "受け付けました。翌日 {d} {t} からで、オーナーと調整します。決まったら LINE でお知らせします。", en: "Got it. We will check with the owner about {d} from {t}. We will tell you on LINE when it is decided.", th: "รับทราบแล้ว จะปรึกษาเจ้าของเรื่องวันที่ {d} เริ่ม {t} เมื่อตัดสินใจแล้วจะแจ้งทาง LINE", ne: "प्राप्त भयो। {d} {t} बजेदेखिको बारेमा मालिकसँग मिलाउनेछौं। निर्णय भएपछि LINE मा जानकारी दिनेछौं।", vi: "Đã nhận. Chúng tôi sẽ trao đổi với chủ nhà về ngày {d} từ {t}. Khi quyết định xong sẽ báo qua LINE." },
+  noNext: { ja: "次のお客様がチェックアウト日に入るため、翌日にはできません。", en: "The next guests arrive on the check-out day, so the next day is not possible.", th: "แขกคนถัดไปเข้าพักในวันเช็กเอาต์ จึงทำวันถัดไปไม่ได้", ne: "अर्को पाहुना चेक-आउटकै दिन आउने भएकाले भोलिपल्ट सम्भव छैन।", vi: "Khách tiếp theo đến ngay ngày trả phòng nên không thể dọn vào ngày hôm sau." },
+  adjusting: { ja: "この清掃は今、オーナーと調整中です。決まったらお知らせします。", en: "This cleaning is being arranged with the owner. We will tell you when it is decided.", th: "งานนี้กำลังปรึกษากับเจ้าของอยู่ เมื่อตัดสินใจแล้วจะแจ้งให้ทราบ", ne: "यो सरसफाइ मालिकसँग मिलाउँदै छौं। निर्णय भएपछि जानकारी दिनेछौं।", vi: "Lịch dọn này đang được trao đổi với chủ nhà. Khi quyết định xong sẽ báo cho bạn." },
+  helpTitle: { ja: "代わりのお願い", en: "Can you cover?", th: "ขอให้ช่วยแทน", ne: "सट्टामा जान सक्नुहुन्छ?", vi: "Nhờ làm thay" },
+  helpText: { ja: "担当の方がこの日に行けなくなりました。代わりに入れますか?", en: "The assigned cleaner cannot come on this day. Can you do it instead?", th: "ผู้รับผิดชอบไม่สามารถมาวันนี้ได้ คุณช่วยทำแทนได้ไหม?", ne: "तोकिएका सरसफाइकर्मी यो दिन आउन सक्नुहुन्न। तपाईं सट्टामा जान सक्नुहुन्छ?", vi: "Người phụ trách không thể đến ngày này. Bạn có thể làm thay không?" },
+  filledTitle: { ja: "お願いは終わりました", en: "No longer needed", th: "ไม่ต้องแล้ว", ne: "अब आवश्यक छैन", vi: "Không cần nữa" },
+  filledText: { ja: "この清掃は別の手配で決まりました。ありがとうございました。", en: "This cleaning has been arranged another way. Thank you.", th: "งานนี้จัดการด้วยวิธีอื่นแล้ว ขอบคุณ", ne: "यो सरसफाइ अर्को तरिकाले मिलाइयो। धन्यवाद।", vi: "Lịch dọn này đã được sắp xếp theo cách khác. Cảm ơn bạn." },
+  movedTitle: { ja: "翌日の清掃に決まりました", en: "Next-day cleaning confirmed", th: "ยืนยันทำความสะอาดวันถัดไป", ne: "भोलिपल्टको सरसफाइ पक्का भयो", vi: "Đã chốt dọn ngày hôm sau" },
+  movedText: { ja: "オーナーが翌日の清掃を承認しました。よろしくお願いします。", en: "The owner approved cleaning on the next day. Thank you!", th: "เจ้าของอนุมัติให้ทำความสะอาดวันถัดไปแล้ว ขอบคุณ", ne: "मालिकले भोलिपल्ट सरसफाइ गर्न स्वीकृत गर्नुभयो। धन्यवाद!", vi: "Chủ nhà đã đồng ý dọn vào ngày hôm sau. Cảm ơn bạn!" },
+  releasedTitle: { ja: "今回の清掃は不要です", en: "Not needed this time", th: "ครั้งนี้ไม่ต้องไป", ne: "यस पटक आवश्यक छैन", vi: "Lần này không cần" },
+  releasedText: { ja: "この清掃はオーナーが別の手配をします。ありがとうございました。", en: "The owner will arrange this cleaning another way. Thank you.", th: "เจ้าของจะจัดการงานนี้ด้วยวิธีอื่น ขอบคุณ", ne: "मालिकले यो सरसफाइ अर्को तरिकाले मिलाउनुहुनेछ। धन्यवाद।", vi: "Chủ nhà sẽ sắp xếp lịch dọn này theo cách khác. Cảm ơn bạn." },
   gone: { ja: "この依頼は変更または取り消されています。", en: "This request has been changed or cancelled.", th: "คำขอนี้ถูกเปลี่ยนหรือยกเลิกแล้ว", ne: "यो अनुरोध परिवर्तन वा रद्द भइसकेको छ।", vi: "Yêu cầu này đã được thay đổi hoặc hủy." },
   already: { ja: "この清掃はすでに完了しています。", en: "This cleaning is already finished.", th: "งานนี้เสร็จเรียบร้อยแล้ว", ne: "यो सरसफाइ पहिले नै सकिएको छ।", vi: "Lịch dọn này đã hoàn thành." },
 };
@@ -87,9 +100,10 @@ export async function rpc(name: string, args: Record<string, unknown> = {}) {
 }
 
 export type Job = {
-  reservationId: number; date: string | null; prop: string; out: string; inT: string; dur: number;
+  reservationId: number; date: string | null; co: string | null; prop: string; out: string; inT: string; dur: number;
   nextIn: string | null; nextGuests: number | null;
-  asg: { cleaner_id: string; status: string; plan_time: string | null; start_time: string | null; job_date: string } | null;
+  asg: { cleaner_id: string; status: string; plan_time: string | null; start_time: string | null; job_date: string;
+    shift_days: number; helper: boolean; prop_date: string | null; prop_time: string | null } | null;
 };
 export async function loadJob(reservationId: number, cleanerId: string): Promise<Job | null> {
   const r = await db("reservations?id=eq." + reservationId + "&select=id,property_id,check_out,status");
@@ -97,13 +111,14 @@ export async function loadJob(reservationId: number, cleanerId: string): Promise
   const [p, pc, a] = await Promise.all([
     db("properties?id=eq." + r[0].property_id + "&select=name"),
     db("property_cleaning?property_id=eq." + r[0].property_id + "&select=out_time,in_time,duration_min"),
-    db("cleaning_assignments?reservation_id=eq." + reservationId + "&cleaner_id=eq." + cleanerId + "&select=cleaner_id,status,plan_time,start_time,job_date"),
+    db("cleaning_assignments?reservation_id=eq." + reservationId + "&cleaner_id=eq." + cleanerId + "&select=cleaner_id,status,plan_time,start_time,job_date,shift_days,helper,prop_date,prop_time"),
   ]);
   const date: string | null = a[0]?.job_date ?? r[0].check_out ?? null;
+  const co: string | null = r[0].check_out ?? null;
   let next: Array<{ check_in: string; guests: number | null }> = [];
-  if (date) next = await db("reservations?property_id=eq." + r[0].property_id + "&status=eq.confirmed&check_in=gte." + date + "&id=neq." + reservationId + "&order=check_in.asc&limit=1&select=check_in,guests");
+  if (co) next = await db("reservations?property_id=eq." + r[0].property_id + "&status=eq.confirmed&check_in=gte." + co + "&id=neq." + reservationId + "&order=check_in.asc&limit=1&select=check_in,guests");
   return {
-    reservationId, date, prop: p[0]?.name ?? "", out: pc[0]?.out_time ?? "10:00", inT: pc[0]?.in_time ?? "16:00", dur: pc[0]?.duration_min ?? 120,
+    reservationId, date, co, prop: p[0]?.name ?? "", out: pc[0]?.out_time ?? "10:00", inT: pc[0]?.in_time ?? "16:00", dur: pc[0]?.duration_min ?? 120,
     nextIn: next[0]?.check_in ?? null, nextGuests: next[0]?.guests ?? null, asg: a[0] ?? null,
   };
 }
@@ -136,7 +151,8 @@ export function bubble(title: string, lines: string[], buttons: Btn[], color = "
 // the job lines shown in every cleaner message
 export function jobLines(j: Job, lang: Lang) {
   const lines = [(j.date ? dateLabel(j.date, lang) + " " : "") + j.prop];
-  let l2 = tr("out", lang) + " " + j.out;
+  // moved to the day after the check-out: show the check-out date too
+  let l2 = tr("out", lang) + " " + (j.co && j.date && j.co !== j.date ? dateLabel(j.co, lang) + " " : "") + j.out;
   if (j.nextIn) l2 += " → " + tr("nextIn", lang) + " " + (j.nextIn === j.date ? j.inT : dateLabel(j.nextIn, lang) + " " + j.inT);
   lines.push(l2);
   if (j.nextGuests != null) lines.push(tr("guests", lang, { n: j.nextGuests }));
@@ -154,10 +170,62 @@ export function finishBubble(date: string, prop: string, startedAt: string, r: n
   return bubble(tr("doneTitle", lang), [dateLabel(date, lang) + " " + prop, tr("gotStart", lang, { t: startedAt })],
     [{ label: tr("btnReport", lang), uri: reportUri(r, "after") }, { label: tr("btnDone", lang), data: pb("done", r, c), primary: true }]);
 }
+export const addDays = (ymd: string, n: number) => new Date(Date.parse(ymd + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
+// the main cleaner may ask for the next day when nobody checks in on the check-out day
+export const nextDayOk = (j: Job) =>
+  !!j.asg && !j.asg.helper && j.asg.shift_days === 0 && ["wait", "ok"].includes(j.asg.status) && !!j.co && j.co >= nowJST().date && (!j.nextIn || j.nextIn > j.co);
 export const replyButtons = (j: Job, c: string, lang: Lang): Btn[] => [
   { label: tr("btnOk", lang), data: pb("ok", j.reservationId, c), primary: true },
+  ...(nextDayOk(j) ? [{ label: tr("btnNext", lang), data: pb("next", j.reservationId, c) }] : []),
   { label: tr("btnCant", lang), data: pb("cant", j.reservationId, c) },
 ];
+
+// ---------- messages to the owners: the colour says how urgent it is ----------
+// same colours as the status pills in the apps (design system: status-*, bad)
+const LEVEL: Record<string, { fg: string; bg: string; solid?: boolean; label: string }> = {
+  urgent: { fg: "#ffffff", bg: "#b3261e", solid: true, label: "至急・要対応" },
+  action: { fg: "#b3261e", bg: "#fbe9e7", label: "要対応" },
+  adjust: { fg: "#b45309", bg: "#fdf0dc", label: "調整中" },
+  ok: { fg: "#1d5fb8", bg: "#e3eefc", label: "OK" },
+  work: { fg: "#6b3fb5", bg: "#efe7fb", label: "開始" },
+  done: { fg: "#23774f", bg: "#e1f3e9", label: "完了" },
+  info: { fg: "#5b6676", bg: "#eef0f3", label: "お知らせ" },
+};
+const KIND_LEVEL: Record<string, string> = {
+  ok: "ok", helped: "ok", moveok: "ok", start: "work", done: "done", adjust: "adjust",
+  cant: "action", norep: "action", nostart: "action", nodone: "action", unlinked: "action", decide: "action", selfarr: "action", conflict: "action",
+};
+export function ownerLevel(kind: string, body: string) {
+  const tag = body.match(/^【([^】]{1,20})】/)?.[1] ?? "";
+  let lv = KIND_LEVEL[kind] ?? (/要対応/.test(tag) ? "action" : "info");
+  if (/至急/.test(tag)) lv = "urgent";
+  return { lv, tag, rest: tag ? body.slice(tag.length + 2) : body };
+}
+export function ownerBubble(kind: string, body: string, buttons: Btn[] = []) {
+  const { lv, tag, rest } = ownerLevel(kind, body);
+  const L = LEVEL[lv];
+  const contents: Record<string, unknown> = {
+    type: "bubble",
+    header: {
+      type: "box", layout: "horizontal", backgroundColor: L.bg, paddingAll: "12px", spacing: "sm",
+      contents: [
+        { type: "text", text: "●", color: L.fg, size: "sm", flex: 0 },
+        { type: "text", text: tag || L.label, color: L.fg, weight: "bold", size: "md", wrap: true },
+      ],
+    },
+    body: { type: "box", layout: "vertical", contents: [{ type: "text", text: rest.slice(0, 1900) || " ", size: "sm", wrap: true, color: "#18202c" }] },
+  };
+  if (buttons.length) {
+    contents.footer = {
+      type: "box", layout: "vertical", spacing: "sm",
+      contents: buttons.map((b) => ({
+        type: "button", style: b.primary ? "primary" : "secondary", height: "sm", ...(b.primary ? { color: "#1d4f91" } : {}),
+        action: { type: "postback", label: b.label.slice(0, 40), data: b.data, displayText: b.label },
+      })),
+    };
+  }
+  return { type: "flex", altText: body.slice(0, 380), contents };
+}
 
 export async function lineApi(path: string, body: unknown) {
   if (!LINE_TOKEN) throw new Error("LINE_CHANNEL_ACCESS_TOKEN is not set");

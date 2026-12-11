@@ -123,14 +123,17 @@
       members: pm.filter(m => m.property_id === p.id && cIds.has(m.cleaner_id)).map(m => m.cleaner_id) }; });
     const asgBy = {};
     asg.forEach(a => { if (allIds.has(a.cleaner_id)) (asgBy[a.reservation_id] = asgBy[a.reservation_id] || []).push({
-      c: a.cleaner_id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, auto: a.auto, remind: a.remind_count, reminded: a.reminded_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done }); });
+      c: a.cleaner_id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, auto: a.auto, remind: a.remind_count, reminded: a.reminded_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done,
+      date: a.job_date, shift: a.shift_days || 0, helper: !!a.helper, propDate: a.prop_date, propTime: a.prop_time, asked: a.owner_asked_at }); });
     const byProp = {};
     res.forEach(r => { (byProp[r.property_id] = byProp[r.property_id] || []).push(r); });
     st.jobs = res.filter(r => r.check_out && nameOf[r.property_id]).map(r => {
       // next guest of the same property: earliest check-in on or after this check-out
       let next = null;
       byProp[r.property_id].forEach(o => { if (o.id !== r.id && o.check_in >= r.check_out && (!next || o.check_in < next.check_in)) next = o; });
-      return { id: r.id, prop: nameOf[r.property_id], date: r.check_out, nextIn: next ? next.check_in : null, guests: next ? next.guests : null, asg: asgBy[r.id] || [],
+      // moved to the next day (approved by the owner): the cleaning date is the day after the check-out
+      const moved = (asgBy[r.id] || []).find(a => a.shift > 0 && a.st !== 'cant');
+      return { id: r.id, prop: nameOf[r.property_id], date: moved ? moved.date : r.check_out, co: r.check_out, nextIn: next ? next.check_in : null, guests: next ? next.guests : null, asg: asgBy[r.id] || [],
         reports: reps.filter(x => x.reservation_id === r.id).map(x => ({ c: x.cleaner_id, kind: x.kind || 'after', body: x.body, photos: x.photos || [], removed: x.photos_removed, n: (x.photos || []).length, at: x.created_at })) };
     }).sort((a, b) => a.date.localeCompare(b.date) || a.prop.localeCompare(b.prop));
     st.guide = {};
@@ -158,7 +161,7 @@
     out.property_cleaners = [];
     S.props.forEach(p => p.members.forEach(m => out.property_cleaners.push({ property_id: p.id, cleaner_id: m })));
     out.cleaning_assignments = [];
-    S.jobs.forEach(j => j.asg.forEach(a => out.cleaning_assignments.push({ reservation_id: j.id, cleaner_id: a.c, job_date: j.date, status: a.st, plan_time: a.plan || null, start_time: a.start || null, end_time: a.end || null, sent_on: a.sent || null, auto: !!a.auto, remind_count: a.remind || 0, reminded_on: a.reminded || null, fee_override: a.fee == null ? null : a.fee, fee_note: a.feeNote || null })));
+    S.jobs.forEach(j => j.asg.forEach(a => out.cleaning_assignments.push({ reservation_id: j.id, cleaner_id: a.c, job_date: j.date, shift_days: j.co && j.date !== j.co ? dayDiff(j.co, j.date) : 0, status: a.st, plan_time: a.plan || null, start_time: a.start || null, end_time: a.end || null, sent_on: a.sent || null, auto: !!a.auto, remind_count: a.remind || 0, reminded_on: a.reminded || null, fee_override: a.fee == null ? null : a.fee, fee_note: a.feeNote || null })));
     out.guide_areas = [];
     Object.keys(S.guide).forEach(name => S.guide[name].forEach((ar, i) => out.guide_areas.push({ id: ar.id, property_id: pid(name), sort: i, name: ar.name, notes: ar.notes, photo_path: ar.photoPath || null })));
     out.cleaning_expenses = S.expenses.map(e => ({ id: e.id, cleaner_id: e.c, property_id: pid(e.prop), purchased_on: e.date, amount: e.amount, store: e.store || '', item: e.item || '', status: e.status, reason: e.reason || null, invoice_no: e.invoiceNo || null, tax_rate: e.taxRate || '10', approved_at: e.approvedAt || null, photo_path: e.photoPath || null }));
@@ -309,6 +312,15 @@
     vi: { before: 'Gửi ảnh trước khi dọn', befHint: 'Gửi cho chủ nhà ảnh (tối đa 10 ảnh) và ghi chú về tình trạng phòng trước khi bắt đầu dọn.', befPh: 'Ví dụ: Phòng khách còn nhiều rác', befSent: 'Đã gửi ảnh trước khi dọn', cantLater: 'Không đi được nữa', urgentCall: 'Lịch dọn này là hôm nay. Hãy gọi ngay cho chủ nhà qua LINE.', report: 'Báo cáo (ghi chú・ảnh)', repHint: 'Gửi những gì bạn thấy (đồ hỏng, vết bẩn, đồ khách để quên, đồ dùng bị thiếu) kèm ảnh.', repPh: 'Ví dụ: Bóng đèn phòng tắm bị hỏng', repAdd: 'Thêm ảnh', repCam: 'Chụp ảnh', repLib: 'Chọn ảnh', repUp: 'Đang gửi ảnh', repKeep: 'Ảnh sẽ tự động bị xóa sau 30 ngày.', repSend: 'Gửi', repSent: 'Đã báo cáo', howto: 'Cách dùng' },
   };
   Object.keys(T8).forEach(k => Object.assign(T[k], T8[k]));
+  // 翌日の清掃の希望・代わりのお願い
+  const TN = {
+    ja: { nextBtn: '翌日なら行ける', pickNext: '翌日の何時から入れますか?', nextNote: 'チェックアウト日に行けない場合、翌日の時間を希望できます。オーナーと調整して、決まったら LINE でお知らせします。', nextSend: '翌日で希望する', adjSt: '調整中', adjNote: '翌日 {d} {t} からで、オーナーと調整中です。決まったら LINE でお知らせします。', movedNote: 'チェックアウト {d} の翌日の清掃です', helpNote: '担当の方の代わりのお願いです', orNext: 'チェックアウト日は無理でも、翌日なら行けますか?' },
+    en: { nextBtn: 'Next day is OK', pickNext: 'What time can you start the next day?', nextNote: 'If you cannot come on the check-out day, you can ask for a time on the next day. We will check with the owner and tell you on LINE.', nextSend: 'Ask for the next day', adjSt: 'Being arranged', adjNote: 'We are checking with the owner about {d} from {t}. We will tell you on LINE when it is decided.', movedNote: 'Next-day cleaning (check-out {d})', helpNote: 'Covering for the assigned cleaner', orNext: 'Can you come the next day instead?' },
+    th: { nextBtn: 'ไปได้วันถัดไป', pickNext: 'วันถัดไปเริ่มได้กี่โมง?', nextNote: 'ถ้าไปวันเช็กเอาต์ไม่ได้ ขอเวลาวันถัดไปได้ จะปรึกษาเจ้าของแล้วแจ้งทาง LINE', nextSend: 'ขอวันถัดไป', adjSt: 'กำลังปรึกษา', adjNote: 'กำลังปรึกษาเจ้าของเรื่องวันที่ {d} เริ่ม {t} เมื่อตัดสินใจแล้วจะแจ้งทาง LINE', movedNote: 'ทำความสะอาดวันถัดไป (เช็กเอาต์ {d})', helpNote: 'ขอให้ช่วยแทนผู้รับผิดชอบ', orNext: 'ถ้าไปวันเช็กเอาต์ไม่ได้ วันถัดไปไปได้ไหม?' },
+    ne: { nextBtn: 'भोलिपल्ट जान सक्छु', pickNext: 'भोलिपल्ट कति बजे सुरु गर्न सक्नुहुन्छ?', nextNote: 'चेक-आउटको दिन आउन नसके भोलिपल्टको समय माग्न सक्नुहुन्छ। मालिकसँग मिलाएर LINE मा जानकारी दिनेछौं।', nextSend: 'भोलिपल्ट माग्नुहोस्', adjSt: 'मिलाउँदै', adjNote: '{d} {t} बजेदेखिको बारेमा मालिकसँग मिलाउँदै छौं। निर्णय भएपछि LINE मा जानकारी दिनेछौं।', movedNote: 'भोलिपल्टको सरसफाइ (चेक-आउट {d})', helpNote: 'तोकिएका सरसफाइकर्मीको सट्टा', orNext: 'चेक-आउटको दिन नसके भोलिपल्ट आउन सक्नुहुन्छ?' },
+    vi: { nextBtn: 'Ngày hôm sau thì được', pickNext: 'Ngày hôm sau bạn có thể bắt đầu lúc mấy giờ?', nextNote: 'Nếu không thể đến vào ngày trả phòng, bạn có thể xin giờ vào ngày hôm sau. Chúng tôi sẽ trao đổi với chủ nhà và báo qua LINE.', nextSend: 'Xin ngày hôm sau', adjSt: 'Đang trao đổi', adjNote: 'Đang trao đổi với chủ nhà về ngày {d} từ {t}. Khi quyết định xong sẽ báo qua LINE.', movedNote: 'Dọn vào ngày hôm sau (trả phòng {d})', helpNote: 'Làm thay người phụ trách', orNext: 'Nếu không đến được ngày trả phòng, ngày hôm sau có được không?' },
+  };
+  Object.keys(TN).forEach(k => Object.assign(T[k], TN[k]));
   // お客様の声(清掃へのほめ言葉)
   const T9 = {
     ja: { voice: 'お客様の声', vTitle: 'あなたが清掃した部屋のお客様から', vLead: 'あなたが清掃した部屋に泊まったお客様が、清掃をほめてくれたレビューです。いつもありがとうございます!', vNone: 'まだありません。清掃をほめるレビューが届くと、ここに表示されます。', vCleaned: '清掃', vClean: '清潔さ', vOrig: '原文', vCount: '件のほめ言葉', vNew: 'NEW', vOwner: '清掃員の画面(LINE)で、その清掃員が担当した部屋のレビューだけが表示されます。',
@@ -387,6 +399,7 @@
   const stuck = (j) => j.asg.filter(a => a.st === 'wait' && (isLate(a) || isRush(j)));
   const jobStatus = (j) => {
     if (!j.asg.length) return j.date < TODAY ? 'old' : j.date > addDays(TODAY, S.rule.horizon) ? 'pre' : 'none';
+    if (j.asg.some(a => a.st === 'adjust')) return 'adj'; // the main cleaner asked for the next day
     if (j.asg.some(a => a.st === 'cant')) return 'bad';
     if (isRush(j)) return 'rush';
     if (j.asg.some(isLate)) return 'late';
@@ -582,7 +595,7 @@
     const mine = myJobs();
     const me = (j) => j.asg.find(a => a.c === UI.who);
     const need = mine.filter(j => me(j).st === 'wait');
-    const up = mine.filter(j => j.date > TODAY && ['ok', 'work', 'cant'].includes(me(j).st)).sort((a, b) => a.date.localeCompare(b.date));
+    const up = mine.filter(j => (j.date > TODAY && ['ok', 'work', 'cant'].includes(me(j).st)) || (j.date >= TODAY && me(j).st === 'adjust')).sort((a, b) => a.date.localeCompare(b.date));
     const fin = mine.filter(j => me(j).st === 'done').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
     const out = [];
     if (need.length) { const s = el('div', 'sec-title alert', '● ' + t('need') + ' (' + need.length + ')'); out.push(s, ...need.map(jobCard)); }
@@ -594,7 +607,7 @@
 
   function jobCard(j) {
     const p = prop(j.prop), a = j.asg.find(x => x.c === UI.who);
-    const stMap = { wait: ['s-wait', t('wait'), 'st-wait'], ok: ['s-ok', t('ok'), 'st-ok'], work: ['s-work', t('work'), 'st-work'], done: ['s-done', t('done'), 'st-done'], cant: ['s-bad', t('cantSt'), 'st-bad'] };
+    const stMap = { wait: ['s-wait', t('wait'), 'st-wait'], ok: ['s-ok', t('ok'), 'st-ok'], work: ['s-work', t('work'), 'st-work'], done: ['s-done', t('done'), 'st-done'], cant: ['s-bad', t('cantSt'), 'st-bad'], adjust: ['s-wait', t('adjSt'), 'st-wait'] };
     const [pc, pl, bc] = stMap[a.st];
     const c = el('article', 'card job ' + bc);
     const top = el('div', 'job-top');
@@ -614,14 +627,18 @@
       fact('people', j.guests == null ? '—' : j.guests + (t('guests') ? ' ' + t('guests') : ''), t('guestsL')));
     c.append(facts);
 
-    const others = j.asg.filter(x => x.c !== UI.who).map(x => cl(x.c).name);
+    const others = j.asg.filter(x => x.c !== UI.who && (!x.helper || ['ok', 'work', 'done'].includes(x.st))).map(x => cl(x.c).name);
     if (others.length) c.append(el('div', 'with', t('with') + ': ' + others.join(', ')));
+    if (j.co && j.co !== j.date) c.append(el('div', 'with', t('movedNote').replace('{d}', dateFmt(j.co, UI.lang) + ' ' + wdFmt(j.co, UI.lang))));
+    if (a.helper && a.st === 'wait') c.append(el('div', 'with', t('helpNote')));
+    if (a.st === 'adjust') c.append(el('div', 'planned adj', t('adjNote').replace('{d}', dateFmt(a.propDate, UI.lang) + ' ' + wdFmt(a.propDate, UI.lang)).replace('{t}', a.propTime)));
 
     if (a.st === 'wait') {
       const act = el('div', 'actions');
       const no = el('button', 'btn ghost', t('cant')); no.type = 'button'; no.onclick = () => openCant(j);
       const yes = el('button', 'btn big-ok', t('okBtn')); yes.type = 'button'; yes.onclick = () => openTime(j);
       act.append(no, yes); c.append(act);
+      if (nextOk(j, a)) { const nx = el('button', 'btn ghost', t('nextBtn')); nx.type = 'button'; nx.onclick = () => openNext(j); c.append(nx); }
     }
     if (a.st === 'ok' || a.st === 'work') {
       const pl2 = el('div', 'planned'); pl2.append(el('span', null, t('planned')), el('span', 't', a.plan));
@@ -748,13 +765,49 @@
     };
     render();
   }
+  // the main cleaner may ask for the next day when nobody checks in on the check-out day
+  function nextOk(j, a) {
+    const co = j.co || j.date;
+    return !!a && !a.helper && !(a.shift > 0) && ['wait', 'ok'].includes(a.st) && co >= TODAY && (!j.nextIn || j.nextIn > co);
+  }
+  function openNext(j) {
+    const p = prop(j.prop), a = j.asg.find(x => x.c === UI.who), nd = addDays(j.co || j.date, 1);
+    let chosen = null;
+    UI.sheet = () => {
+      const bg = el('div', 'sheet-bg'); bg.onclick = (e) => { if (e.target === bg) { UI.sheet = null; render(); } };
+      const sh = el('div', 'sheet'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+      sh.append(el('h3', null, t('pickNext')), el('div', 'muted', j.prop + ' · ' + dateFmt(nd, UI.lang) + ' ' + wdFmt(nd, UI.lang)), el('div', 'note', t('nextNote')));
+      const grid = el('div', 'times');
+      for (let m = mins(p.out); m <= mins(p.in) - (p.dur || 120); m += 30) {
+        const v = hm(m); const b = el('button', null, v); b.type = 'button'; b.setAttribute('aria-pressed', String(chosen === v));
+        b.onclick = () => { chosen = v; grid.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.textContent === v))); ok.disabled = false; };
+        grid.append(b);
+      }
+      sh.append(grid);
+      const row = el('div', 'row');
+      const cancel = el('button', 'btn ghost', t('cancel')); cancel.type = 'button'; cancel.onclick = () => { UI.sheet = null; render(); };
+      const ok = el('button', 'btn big-ok', t('nextSend')); ok.type = 'button'; ok.disabled = !chosen;
+      ok.onclick = () => {
+        if (STAFF) staffDo('next', { r: j.id, t: chosen });
+        else sb.rpc('cleaning_propose', { p_r: j.id, p_c: UI.who, p_t: chosen }).then(r => { if (r.error) { console.error(r.error); setSave('error'); } else reload(); });
+        a.st = 'adjust'; a.propDate = nd; a.propTime = chosen; delete a.plan; UI.sheet = null; render();
+      };
+      row.append(cancel, ok); sh.append(row);
+      bg.append(sh); return bg;
+    };
+    render();
+  }
   function openCant(j) {
     const a = j.asg.find(x => x.c === UI.who);
     UI.sheet = () => {
       const bg = el('div', 'sheet-bg'); bg.onclick = (e) => { if (e.target === bg) { UI.sheet = null; render(); } };
       const sh = el('div', 'sheet'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
       sh.append(el('h3', null, t('confirmCant')), el('div', 'muted', j.prop + ' · ' + dateFmt(j.date, UI.lang)));
-      if (j.date === TODAY) sh.append(el('div', 'urgent-note', t('urgentCall')));
+      if (j.date === TODAY && !a.helper) sh.append(el('div', 'urgent-note', t('urgentCall')));
+      if (nextOk(j, a)) {
+        const nb = el('button', 'btn ghost', t('nextBtn')); nb.type = 'button'; nb.onclick = () => openNext(j);
+        sh.append(el('div', 'note', t('orNext')), nb);
+      }
       const row = el('div', 'row');
       const cancel = el('button', 'btn ghost', t('cancel')); cancel.type = 'button'; cancel.onclick = () => { UI.sheet = null; render(); };
       const yes = el('button', 'btn', t('yes')); yes.type = 'button'; yes.style.background = 'var(--bad)'; yes.style.borderColor = 'var(--bad)';
@@ -769,7 +822,7 @@
   const HOWTO = {
     ja: [
       ['依頼が届いたら', ['LINE に「清掃のお願い」が届きます。「OK(時間を選ぶ)」で入る時間を選ぶか、「行けない」を押してください。', 'メニューの「予定」からも返事ができます。1日返事がないと、もう一度お知らせが届きます。']],
-      ['予定が変わったとき', ['OK のあとで行けなくなったら、「予定」でその清掃の「行けなくなった」を押してください。オーナーに知らせが届きます。', '清掃の当日に行けなくなったときは、LINE の電話ですぐにオーナーに連絡してください。', '予約の日にちが変わると「日程が変わりました」が届きます。もう一度返事をしてください。']],
+      ['予定が変わったとき', ['OK のあとで行けなくなったら、「予定」でその清掃の「行けなくなった」を押してください。オーナーに知らせが届きます。', '清掃の当日に行けなくなったときは、LINE の電話ですぐにオーナーに連絡してください。', '予約の日にちが変わると「日程が変わりました」が届きます。もう一度返事をしてください。', 'チェックアウト日に行けなくても、次のお客様がその日に入らないときは「翌日なら行ける」で翌日の時間を希望できます。オーナーと調整して、決まったら LINE でお知らせします。']],
       ['清掃の日', ['前の日の18時に「明日の清掃」、当日の朝に「本日の清掃」が届きます。', '着いたら「清掃を始める」、終わったら「清掃が終わった」を押してください。オーナーに時刻が届きます。', '入る時間は、チェックアウトから「次のチェックイン − 清掃にかかる時間」までの中から選べます。']],
       ['気づいたことの報告', ['故障・汚れ・忘れ物・足りない備品などは、その清掃の「報告する」から、メモと写真(30枚まで)で送れます。写真は30日後に消えます。', '清掃を始める前に、「Beforeの写真を送る」で部屋の様子(写真10枚まで)を送れます。']],
       ['ガイド', ['施設ごとに、清掃後の写真と注意点があります。「!」の付いた項目は特に気をつけてください。']],
@@ -778,7 +831,7 @@
     ],
     en: [
       ['When a request arrives', ['A "Cleaning request" comes to LINE. Press "OK (choose time)" and pick your start time, or press "I can\'t go".', 'You can also reply from "Schedule" in the menu. If you do not reply for 1 day, a reminder is sent.']],
-      ['When plans change', ['If you can no longer go after pressing OK, open the cleaning in "Schedule" and press "I can\'t go anymore". The owner is notified.', 'If you cannot go on the cleaning day itself, call the owner on LINE right away.', 'If the booking date changes, you get "Date changed". Please reply again.']],
+      ['When plans change', ['If you can no longer go after pressing OK, open the cleaning in "Schedule" and press "I can\'t go anymore". The owner is notified.', 'If you cannot go on the cleaning day itself, call the owner on LINE right away.', 'If the booking date changes, you get "Date changed". Please reply again.', 'If you cannot come on the check-out day and no guest arrives that day, press "Next day is OK" to ask for a time on the next day. We check with the owner and tell you on LINE.']],
       ['On the cleaning day', ['"Tomorrow\'s cleaning" comes at 18:00 the day before, and "Today\'s cleaning" in the morning.', 'Press "Start cleaning" when you arrive and "Finished cleaning" when you are done. The owner gets the times.', 'You can choose a start time from check-out until "next check-in minus the cleaning time".']],
       ['Reporting problems', ['For broken items, stains, things guests left or missing supplies, use "Report" on that cleaning to send a memo and photos (up to 30). Photos are deleted after 30 days.', 'Before you start, use "Send before photos" to send how the room looks (up to 10 photos).']],
       ['Guide', ['Each property has photos of how it should look after cleaning, and notes. Take special care with items marked "!".']],
@@ -787,7 +840,7 @@
     ],
     th: [
       ['เมื่อได้รับคำขอ', ['จะมี "ขอให้ทำความสะอาด" ส่งมาทาง LINE กด "ตกลง (เลือกเวลา)" แล้วเลือกเวลาเริ่ม หรือกด "ไปไม่ได้"', 'ตอบจาก "ตารางงาน" ในเมนูได้เช่นกัน ถ้าไม่ตอบภายใน 1 วัน จะมีข้อความเตือนอีกครั้ง']],
-      ['เมื่อแผนเปลี่ยน', ['ถ้ากดตกลงแล้วแต่ไปไม่ได้ ให้เปิดงานนั้นใน "ตารางงาน" แล้วกด "ไปไม่ได้แล้ว" ระบบจะแจ้งเจ้าของ', 'ถ้าไปไม่ได้ในวันทำความสะอาด กรุณาโทรหาเจ้าของทาง LINE ทันที', 'ถ้าวันที่จองเปลี่ยน จะได้รับ "วันที่เปลี่ยนแล้ว" กรุณาตอบอีกครั้ง']],
+      ['เมื่อแผนเปลี่ยน', ['ถ้ากดตกลงแล้วแต่ไปไม่ได้ ให้เปิดงานนั้นใน "ตารางงาน" แล้วกด "ไปไม่ได้แล้ว" ระบบจะแจ้งเจ้าของ', 'ถ้าไปไม่ได้ในวันทำความสะอาด กรุณาโทรหาเจ้าของทาง LINE ทันที', 'ถ้าวันที่จองเปลี่ยน จะได้รับ "วันที่เปลี่ยนแล้ว" กรุณาตอบอีกครั้ง', 'ถ้าไปวันเช็กเอาต์ไม่ได้ และไม่มีแขกเข้าพักวันนั้น กด "ไปได้วันถัดไป" เพื่อขอเวลาวันถัดไปได้ จะปรึกษาเจ้าของแล้วแจ้งทาง LINE']],
       ['วันทำความสะอาด', ['"งานทำความสะอาดพรุ่งนี้" จะส่งมาเวลา 18:00 ของวันก่อน และ "งานทำความสะอาดวันนี้" ในตอนเช้า', 'กด "เริ่มทำความสะอาด" เมื่อไปถึง และกด "ทำความสะอาดเสร็จแล้ว" เมื่อเสร็จ เจ้าของจะได้รับเวลา', 'เลือกเวลาเริ่มได้ตั้งแต่เช็คเอาท์ จนถึง "เช็คอินถัดไป − เวลาที่ใช้ทำความสะอาด"']],
       ['รายงานสิ่งที่พบ', ['ของเสีย รอยเปื้อน ของที่แขกลืม หรือของใช้ที่ขาด ส่งบันทึกและรูป (สูงสุด 30 รูป) ได้จาก "รายงาน" ของงานนั้น รูปจะถูกลบหลัง 30 วัน', 'ก่อนเริ่มทำความสะอาด ส่งสภาพห้อง (สูงสุด 10 รูป) ได้จาก "ส่งรูปก่อนทำความสะอาด"']],
       ['คู่มือ', ['แต่ละบ้านมีรูปหลังทำความสะอาดและข้อควรระวัง ระวังเป็นพิเศษกับข้อที่มี "!"']],
@@ -796,7 +849,7 @@
     ],
     ne: [
       ['अनुरोध आएपछि', ['LINE मा "सरसफाइ अनुरोध" आउँछ। "ठीक छ (समय छान्नुहोस्)" थिचेर सुरु गर्ने समय छान्नुहोस्, वा "जान सक्दिनँ" थिच्नुहोस्।', 'मेनुको "तालिका" बाट पनि जवाफ दिन सकिन्छ। १ दिनसम्म जवाफ नदिए फेरि सूचना आउँछ।']],
-      ['योजना बदलिएमा', ['"ठीक छ" थिचेपछि जान नसक्ने भएमा, "तालिका" मा त्यो काम खोलेर "अब आउन सक्दिन" थिच्नुहोस्। मालिकलाई जानकारी जान्छ।', 'सरसफाइकै दिन जान नसक्ने भएमा, तुरुन्तै LINE बाट मालिकलाई फोन गर्नुहोस्।', 'बुकिङको मिति बदलिएमा "मिति परिवर्तन भयो" आउँछ। फेरि जवाफ दिनुहोस्।']],
+      ['योजना बदलिएमा', ['"ठीक छ" थिचेपछि जान नसक्ने भएमा, "तालिका" मा त्यो काम खोलेर "अब आउन सक्दिन" थिच्नुहोस्। मालिकलाई जानकारी जान्छ।', 'सरसफाइकै दिन जान नसक्ने भएमा, तुरुन्तै LINE बाट मालिकलाई फोन गर्नुहोस्।', 'बुकिङको मिति बदलिएमा "मिति परिवर्तन भयो" आउँछ। फेरि जवाफ दिनुहोस्।', 'चेक-आउटको दिन आउन नसके र त्यो दिन अर्को पाहुना नआउने भए "भोलिपल्ट जान सक्छु" थिचेर भोलिपल्टको समय माग्न सक्नुहुन्छ। मालिकसँग मिलाएर LINE मा जानकारी दिनेछौं।']],
       ['सरसफाइको दिन', ['अघिल्लो दिन साँझ ६ बजे "भोलिको सरसफाइ" र बिहान "आजको सरसफाइ" आउँछ।', 'पुगेपछि "सरसफाइ सुरु", सकिएपछि "सरसफाइ सकियो" थिच्नुहोस्। मालिकलाई समय पुग्छ।', 'सुरु गर्ने समय चेक-आउटदेखि "अर्को चेक-इन − सरसफाइमा लाग्ने समय" सम्म छान्न सकिन्छ।']],
       ['देखेका कुराको रिपोर्ट', ['बिग्रिएको सामान, दाग, पाहुनाले छोडेका सामान वा नपुगेका सामानबारे त्यो कामको "रिपोर्ट" बाट नोट र फोटो (३० वटासम्म) पठाउनुहोस्। फोटो ३० दिनपछि मेटिन्छ।', 'सरसफाइ सुरु गर्नुअघि "सरसफाइ अघिको फोटो पठाउनुहोस्" बाट कोठाको अवस्था (१० फोटोसम्म) पठाउन सकिन्छ।']],
       ['निर्देशिका', ['हरेक घरको सरसफाइपछिको फोटो र ध्यान दिनुपर्ने कुरा छन्। "!" भएका कुरामा विशेष ध्यान दिनुहोस्।']],
@@ -805,7 +858,7 @@
     ],
     vi: [
       ['Khi nhận được yêu cầu', ['LINE sẽ gửi "Yêu cầu dọn dẹp". Bấm "OK (chọn giờ)" rồi chọn giờ bắt đầu, hoặc bấm "Không đi được".', 'Bạn cũng có thể trả lời từ "Lịch" trong menu. Nếu 1 ngày không trả lời, sẽ có thông báo nhắc lại.']],
-      ['Khi kế hoạch thay đổi', ['Nếu đã bấm OK nhưng không đi được nữa, mở lịch đó trong "Lịch" và bấm "Không đi được nữa". Chủ nhà sẽ được báo.', 'Nếu không đi được vào chính ngày dọn, hãy gọi ngay cho chủ nhà qua LINE.', 'Nếu ngày đặt phòng thay đổi, bạn sẽ nhận "Đã đổi ngày". Hãy trả lời lại.']],
+      ['Khi kế hoạch thay đổi', ['Nếu đã bấm OK nhưng không đi được nữa, mở lịch đó trong "Lịch" và bấm "Không đi được nữa". Chủ nhà sẽ được báo.', 'Nếu không đi được vào chính ngày dọn, hãy gọi ngay cho chủ nhà qua LINE.', 'Nếu ngày đặt phòng thay đổi, bạn sẽ nhận "Đã đổi ngày". Hãy trả lời lại.', 'Nếu không đến được vào ngày trả phòng và hôm đó không có khách mới, bấm "Ngày hôm sau thì được" để xin giờ ngày hôm sau. Chúng tôi sẽ trao đổi với chủ nhà và báo qua LINE.']],
       ['Ngày dọn dẹp', ['"Lịch dọn ngày mai" được gửi lúc 18:00 hôm trước, và "Lịch dọn hôm nay" vào buổi sáng.', 'Khi đến nơi bấm "Bắt đầu dọn", khi xong bấm "Đã dọn xong". Chủ nhà sẽ nhận được giờ.', 'Có thể chọn giờ bắt đầu từ giờ trả phòng đến "giờ nhận phòng tiếp theo − thời gian dọn".']],
       ['Báo cáo điều nhận thấy', ['Đồ hỏng, vết bẩn, đồ khách để quên hoặc đồ dùng bị thiếu: dùng "Báo cáo" của lịch dọn đó để gửi ghi chú và ảnh (tối đa 30 ảnh). Ảnh sẽ bị xóa sau 30 ngày.', 'Trước khi dọn, dùng "Gửi ảnh trước khi dọn" để gửi tình trạng phòng (tối đa 10 ảnh).']],
       ['Hướng dẫn', ['Mỗi nhà có ảnh sau khi dọn và các lưu ý. Hãy đặc biệt chú ý các mục có dấu "!".']],
@@ -864,14 +917,20 @@
   // ============================================================
   const STB = {
     none: ['sb-none', '!', '担当なし'], wait: ['sb-wait', '?', '返事待ち'], bad: ['sb-bad', '✕', '行けない'], late: ['sb-late', '!', '返事なし'], rush: ['sb-late', '!', '急ぎ'], pre: ['sb-pre', '…', '送信前'], old: ['sb-pre', '–', '記録なし'],
-    ok: ['sb-ok', '✓', 'OK'], work: ['sb-work', '▶', '清掃中'], done: ['sb-done', '✓', '完了'],
+    ok: ['sb-ok', '✓', 'OK'], work: ['sb-work', '▶', '清掃中'], done: ['sb-done', '✓', '完了'], adj: ['sb-wait', '⇄', '調整中'],
   };
-  const unsettled = (j) => ['none', 'wait', 'bad', 'late', 'rush'].includes(jobStatus(j));
-  const needsFollow = (j) => ['none', 'bad', 'late', 'rush'].includes(jobStatus(j)); // the owner has to act
+  const unsettled = (j) => ['none', 'wait', 'bad', 'late', 'rush', 'adj'].includes(jobStatus(j));
+  const needsFollow = (j) => ['none', 'bad', 'late', 'rush', 'adj'].includes(jobStatus(j)); // the owner has to act (adj: watch / decide)
   const names = (list) => list.map(a => cl(a.c).name + ' さん').join('・');
   function followReason(j) {
     const s = jobStatus(j);
     if (s === 'none') return prop(j.prop).main ? 'まだ誰にも依頼していません。' : 'メイン担当が決まっていないため、自動送信できていません。';
+    if (s === 'adj') {
+      const a = j.asg.find(x => x.st === 'adjust'), helpers = j.asg.filter(x => x.helper);
+      const head = cl(a.c).name + ' さんがチェックアウト日に行けません。翌日 ' + jaDate(a.propDate) + ' ' + a.propTime + ' からなら行けます。';
+      if (a.asked) return head + (helpers.length ? '他の清掃員は入れませんでした(または返事がありません)。' : '代わりに入れる清掃員がいません。') + '翌日の清掃でよいか決めてください。';
+      return head + names(helpers.filter(x => x.st === 'wait')) + 'に当日入れるか確認中です。先に決めることもできます。';
+    }
     if (s === 'bad') return names(j.asg.filter(a => a.st === 'cant')) + 'から「行けない」と返事がありました。';
     if (s === 'rush') { const w = stuck(j); return '清掃日が' + (j.date === TODAY ? '今日' : '明日') + 'です。' + names(w) + 'に ' + md(w[0].sent) + ' に送信済みですが、まだ返事がありません' + (w[0].remind ? '(再送 ' + w[0].remind + '回)' : '') + '。日が近いため、すぐに表示しています。'; }
     const late = j.asg.filter(isLate);
@@ -879,6 +938,19 @@
   }
   function followBtns(j) {
     const s = jobStatus(j), out = [];
+    if (s === 'adj') {
+      const a = j.asg.find(x => x.st === 'adjust');
+      const decide = async (yes) => {
+        setSave('saving');
+        const r = await sb.rpc('cleaning_decide', { p_r: j.id, p_c: a.c, p_yes: yes, p_who: 'オーナー(アプリ)' });
+        if (r.error || !r.data || !r.data.ok) { console.error(r.error || r.data); UI.flash = 'この件はすでに決まっているか、変更されています。最新の状態を表示します。'; }
+        else UI.flash = jaDate(j.co || j.date) + ' ' + j.prop + ':' + (yes ? '翌日 ' + jaDate(a.propDate) + ' ' + a.propTime + ' からの清掃で決定しました。' : '自分で手配することにしました。「代わりの人に依頼」から依頼してください。');
+        await reload(); setSave('saved');
+      };
+      const y = el('button', 'btn small', '翌日でOK'); y.type = 'button'; y.onclick = () => decide(true);
+      const n = el('button', 'btn small ghost', '自分で手配する'); n.type = 'button'; n.onclick = () => decide(false);
+      return [y, n];
+    }
     if (s === 'late' || s === 'rush') {
       const r = el('button', 'btn ghost small', 'もう一度送る'); r.type = 'button';
       r.onclick = () => {
@@ -1022,21 +1094,23 @@
       const sb = el('div', 'stblock ' + bc); sb.append(el('div', 'g', g), el('div', 'l', lbl)); c.append(sb);
       const body = el('div', 'body');
       const d = el('div', 'd', jaDate(j.date) + ' ' + j.prop);
-      if (follow) d.append(el('span', 'tag', '要フォロー')); else if (urgent) d.append(el('span', 'tag w', s === 'none' ? '担当なし' : '返事待ち'));
+      if (follow) d.append(el('span', 'tag' + (s === 'adj' && !(j.asg.find(x => x.st === 'adjust') || {}).asked ? ' w' : ''), s === 'adj' ? '調整中' : '要フォロー')); else if (urgent) d.append(el('span', 'tag w', s === 'none' ? '担当なし' : '返事待ち'));
       body.append(d);
       const meta = el('div', 'meta');
       const same = j.nextIn === j.date;
       meta.append(document.createTextNode('OUT ' + p.out + ' → 次のIN '));
       meta.append(same ? el('span', 'tight', '当日 ' + p.in) : document.createTextNode(j.nextIn ? jaDate(j.nextIn) : '未定'));
       if (j.guests != null) meta.append(document.createTextNode(' · 次のお客様 ' + j.guests + '人'));
+      if (j.co && j.co !== j.date) meta.append(document.createTextNode(' · チェックアウト ' + jaDate(j.co) + ' の翌日の清掃'));
       body.append(meta);
       const who = el('div', 'who');
       if (!j.asg.length) who.append(el('span', 'note', past ? '記録がありません' : s === 'pre' ? 'まだ送信していません(清掃日の ' + S.rule.horizon + '日前になると自動で送信します)' : prop(j.prop).main ? 'まだ誰にも依頼していません' : 'メイン担当が決まっていないため、自動送信できていません'));
       j.asg.forEach(a => {
-        const map = { wait: ['s-wait', '返事待ち'], ok: ['s-ok', 'OK'], work: ['s-work', '清掃中'], done: ['s-done', '完了'], cant: ['s-bad', '行けない'] };
+        const map = { wait: ['s-wait', '返事待ち'], ok: ['s-ok', 'OK'], work: ['s-work', '清掃中'], done: ['s-done', '完了'], cant: ['s-bad', '行けない'], adjust: ['s-wait', '調整中'] };
         const span = el('span'); span.style.display = 'inline-flex'; span.style.gap = '6px'; span.style.alignItems = 'center';
-        span.append(el('span', 'nm', cl(a.c).name), isLate(a) ? pillEl('s-bad', '返事なし ' + waitDays(a) + '日') : pillEl(...map[a.st]));
+        span.append(el('span', 'nm', cl(a.c).name + (a.helper ? '(代わり)' : '')), isLate(a) ? pillEl('s-bad', '返事なし ' + waitDays(a) + '日') : pillEl(...map[a.st]));
         const parts = [];
+        if (a.st === 'adjust') parts.push('翌日 ' + jaDate(a.propDate) + ' ' + a.propTime + ' からを希望');
         if (a.sent && !a.start) parts.push((a.auto ? '自動送信 ' : '送信 ') + md(a.sent) + (a.remind ? '(再送' + a.remind + '回)' : ''));
         if (nudged(a)) parts.push('自動で催促 ' + md(addDays(a.sent, REMIND_AFTER)));
         if (a.plan) parts.push('予定 ' + a.plan);
@@ -1046,7 +1120,7 @@
         const lm = lateMin(a); if (lm > 0) tm.append(document.createTextNode(' '), el('span', 'late', lm + '分遅れ'));
         span.append(tm); who.append(span);
       });
-      if (j.asg.length >= 2) who.append(el('span', 'note', '2名(清掃料は折半)'));
+      if (j.asg.filter(a => !a.helper || ['ok', 'work', 'done'].includes(a.st)).length >= 2) who.append(el('span', 'note', '2名(清掃料は折半)'));
       body.append(who);
       if (j.reports && j.reports.length) {
         const rb = el('button', 'linkbtn', '📝 清掃員からの報告・Before ' + j.reports.length + '件(写真 ' + j.reports.reduce((n, r) => n + r.n, 0) + '枚)を見る'); rb.type = 'button'; rb.style.alignSelf = 'flex-start';
@@ -1461,7 +1535,7 @@
     if (UI.noticeOpen) {
       const body = el('div', 'ntc-body');
       body.append(el('div', 'note', '清掃員の返事・開始・完了・報告や、返事がない・開始や完了が押されないときのお知らせが、LINE を連携しているオーナーに下の文面で届きます。'));
-      S.notices.slice(0, 20).forEach(n => { const r = el('div', 'ntc-row' + (['cant', 'norep', 'nostart', 'nodone', 'unlinked'].includes(n.kind) ? ' cant' : '') + (n.fresh ? ' fresh' : '')); r.append(el('span', 'at', n.at), el('span', 'tx', n.text)); body.append(r); });
+      S.notices.slice(0, 20).forEach(n => { const r = el('div', 'ntc-row' + (['cant', 'norep', 'nostart', 'nodone', 'unlinked', 'decide', 'selfarr', 'conflict'].includes(n.kind) ? ' cant' : '') + (n.fresh ? ' fresh' : '')); r.append(el('span', 'at', n.at), el('span', 'tx', n.text)); body.append(r); });
       box.append(body);
     }
     return box;
@@ -1534,7 +1608,7 @@
   const calLegend = (pairs) => { const l = el('div', 'cal-legend'); pairs.forEach(([cls, t1]) => { const s = el('span'); s.append(el('i', cls), document.createTextNode(t1)); l.append(s); }); return l; };
 
   // ---------- cleaner: calendar + pay with reimbursements ----------
-  const MY_CLS = { wait: 'sb-wait', ok: 'sb-ok', work: 'sb-work', done: 'sb-done', cant: 'sb-bad' };
+  const MY_CLS = { wait: 'sb-wait', ok: 'sb-ok', work: 'sb-work', done: 'sb-done', cant: 'sb-bad', adjust: 'sb-wait' };
   function cleanerCalendar() {
     const mine = myJobs(); const me = (j) => j.asg.find(a => a.c === UI.who);
     const out = [];
@@ -1544,10 +1618,13 @@
       out.push(el('div', 'sec-title alert', '● ' + t('need') + ' (' + need.length + ')'), ...(UI.needAll ? need : need.slice(0, 3)).map(jobCard));
       if (need.length > 3) { const mb = el('button', 'btn ghost small', UI.needAll ? '▲' : '▼ +' + (need.length - 3)); mb.type = 'button'; mb.onclick = () => { UI.needAll = !UI.needAll; render(); }; out.push(mb); }
     }
+    // asked for the next day: being arranged with the owner
+    const adj = mine.filter(j => me(j).st === 'adjust' && j.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date));
+    if (adj.length) out.push(el('div', 'sec-title', t('adjSt') + ' (' + adj.length + ')'), ...adj.map(jobCard));
     const cal = calendar('C', (ds) => mine.filter(j => j.date === ds).map(j => ({ cls: MY_CLS[me(j).st], label: j.prop })), UI.lang, true);
     cal.append(calLegend([['sb-wait', t('wait')], ['sb-ok', t('ok')], ['sb-done', t('done')], ['sb-bad', t('cantSt')]]));
     out.push(cal);
-    const sel = UI.selC; const all = mine.filter(j => j.date === sel); const day = all.filter(j => me(j).st !== 'wait');
+    const sel = UI.selC; const all = mine.filter(j => j.date === sel); const day = all.filter(j => !['wait', 'adjust'].includes(me(j).st));
     out.push(el('div', 'sec-title', dateFmt(sel, UI.lang) + ' ' + wdFmt(sel, UI.lang)));
     if (day.length) out.push(...day.map(jobCard)); else if (!all.length) out.push(el('div', 'empty', t('empty')));
     return out;

@@ -430,3 +430,4 @@ td .members { font-weight: 500; margin-bottom: 2px; }
 .v-why.issue { background: #fdf1e8; }
 .v-why.issue b { color: #b4541a; }
 @media (prefers-color-scheme: dark) { .v-why { background: #3a3220; } .v-why.issue { background: #3d2a1e; } .v-why b { color: #f0c870; } .v-why.issue b { color: #f4a46c; } }
+.planned.adj { background: var(--wait-soft); color: var(--wait); font-weight: 500; }
