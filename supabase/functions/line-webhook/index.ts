@@ -6,7 +6,7 @@
 // Secrets: LINE_CHANNEL_SECRET(署名の確認用)、LINE_CHANNEL_ACCESS_TOKEN(返信用)
 // LINE からの呼び出しなので verify_jwt は false。代わりに署名(X-Line-Signature)を確認する。
 import { cantText, proposeNextDay } from "../_shared/actions.ts";
-import { addDays, asLang, dateLabel, db, finishBubble, jaDate, lateMinutes, lineApi, LINE_TOKEN, loadJob, nextDayOk, nowJST, pb, rpc, startBubble, timeChoices, tr, type Lang } from "../_shared/line.ts";
+import { addDays, asLang, dateLabel, db, finishBubble, poolTeam, jaDate, lateMinutes, lineApi, LINE_TOKEN, loadJob, nextDayOk, nowJST, pb, rpc, startBubble, timeChoices, tr, type Lang } from "../_shared/line.ts";
 
 const SECRET = Deno.env.get("LINE_CHANNEL_SECRET") ?? "";
 
@@ -113,7 +113,8 @@ async function onPostback(token: string, lineUserId: string, data: string) {
     db("cleaning_assignments?reservation_id=eq." + r + "&cleaner_id=eq." + cId + "&status=eq." + st, "PATCH", { ...body, updated_at: new Date().toISOString() });
   if (st === "done") return reply(token, [text(tr("already", lang))]);
   if (st === "adjust") return reply(token, [text(tr("adjusting", lang))]);
-  const helperAnswer = j.asg.helper && st === "wait"; // "can you cover?": the database tells the owner
+  const helperAnswer = (j.asg.helper || j.asg.pool) && st === "wait"; // "can you cover?" / pool: the database tells the owner
+  const first = j.asg.pool && st === "wait" ? j.poolOk[0] : undefined; // pool: the 2nd person starts at the 1st person's time
 
   if (a === "next") {
     if (!nextDayOk(j)) return reply(token, [text(tr(j.nextIn && j.co && j.nextIn <= j.co ? "noNext" : "gone", lang))]);
@@ -129,14 +130,23 @@ async function onPostback(token: string, lineUserId: string, data: string) {
 
   if (a === "ok") {
     if (!["wait", "ok", "cant"].includes(st) || j.date < now.date) return reply(token, [text(tr("gone", lang))]);
-    const choices = timeChoices(j.out, j.inT, j.dur);
+    if (first && j.poolOk.length >= j.poolMax) return reply(token, [text(tr("closedText", lang, { d: dateLabel(j.date, lang) + " " + (first.plan ?? ""), p: j.prop, n: j.poolOk.map((x) => x.name).join("・") }))]);
+    if (first && first.plan) {
+      // join at the time the first person chose
+      if (t !== first.plan) {
+        const join = tr("btnJoin", lang, { t: first.plan });
+        return reply(token, [{ type: "text", text: tr("poolJoin", lang, { n: first.name, t: first.plan }),
+          quickReply: { items: [{ type: "action", action: { type: "postback", label: join.length <= 20 ? join : first.plan, data: pb("ok", r, cId, "&t=" + first.plan), displayText: join } }] } }]);
+      }
+    }
+    const choices = first && first.plan ? [first.plan] : timeChoices(j.out, j.inT, j.dur);
     if (!t) {
       const items = choices.map((v) => ({ type: "action", action: { type: "postback", label: v, data: pb("ok", r, cId, "&t=" + v), displayText: v } }));
       return reply(token, [{ type: "text", text: tr("pickTime", lang), quickReply: { items } }]);
     }
     if (!choices.includes(t)) return reply(token, [text(tr("gone", lang))]);
     if (!(await patch({ status: "ok", plan_time: t })).length) return reply(token, [text(tr("gone", lang))]);
-    if (!helperAnswer) await toOwners("【OK】" + who + " " + where + " " + t + " から", "ok", r, cId);
+    if (!j.asg.helper || st !== "wait") await toOwners("【OK】" + who + " " + where + " " + t + " から" + (first ? "(" + first.name + "の時間に合わせて参加)" : ""), "ok", r, cId);
     const got = text(tr("gotOk", lang, { d: dateLabel(j.date, lang), p: j.prop, t }));
     // accepted on the cleaning day itself (after the 7:55 morning message): give the start button now
     if (j.date === now.date) {

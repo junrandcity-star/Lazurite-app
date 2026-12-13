@@ -4,7 +4,7 @@ import { db, jaDate, lateMinutes, loadJob, nextDayOk, nowJST, rpc, timeChoices, 
 
 export type ActionResult =
   | { ok: true; job: Job; at?: string }
-  | { ok: false; code: "gone" | "already" | "onlyToday" | "badTime" | "notStarted" | "noNext" | "adjusting" };
+  | { ok: false; code: "gone" | "already" | "onlyToday" | "badTime" | "notStarted" | "noNext" | "adjusting" | "full" };
 
 // a note for the owners: recorded in cleaning_messages; the database then sends it by LINE (line-send)
 export const toOwners = (body: string, kind: string, reservationId: number, cleanerId: string) =>
@@ -34,13 +34,17 @@ export async function cleanerAction(me: { id: string; name: string }, a: string,
   if (st === "done") return { ok: false, code: "already" };
   if (st === "adjust") return { ok: false, code: "adjusting" };
   // an answer to "can you cover?": the database tells the owner (trigger cleaning_helper_answer)
-  const helperAnswer = j.asg.helper && st === "wait";
+  // an answer to "can you cover?" or to a pool request: the database tells the owner when it matters
+  const helperAnswer = (j.asg.helper || j.asg.pool) && st === "wait";
+  // pool request: the 2nd and later people start at the time the 1st one chose
+  const first = j.asg.pool && st === "wait" ? j.poolOk[0] : undefined;
 
   if (a === "ok") {
     if (!["wait", "ok", "cant"].includes(st) || j.date < now.date) return { ok: false, code: "gone" };
-    if (!t || !timeChoices(j.out, j.inT, j.dur).includes(t)) return { ok: false, code: "badTime" };
+    if (first && j.poolOk.length >= j.poolMax) return { ok: false, code: "full" };
+    if (first ? t !== first.plan : (!t || !timeChoices(j.out, j.inT, j.dur).includes(t))) return { ok: false, code: "badTime" };
     if (!(await patch({ status: "ok", plan_time: t })).length) return { ok: false, code: "gone" };
-    if (!helperAnswer) await toOwners("【OK】" + who + " " + where + " " + t + " から", "ok", r, me.id);
+    if (!j.asg.helper || st !== "wait") await toOwners("【OK】" + who + " " + where + " " + t + " から" + (first ? "(" + first.name + "の時間に合わせて参加)" : ""), "ok", r, me.id);
     return { ok: true, job: j };
   }
   if (a === "next") {

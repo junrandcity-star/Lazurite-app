@@ -55,6 +55,11 @@ export const T: Record<string, Record<Lang, string>> = {
   movedText: { ja: "オーナーが翌日の清掃を承認しました。よろしくお願いします。", en: "The owner approved cleaning on the next day. Thank you!", th: "เจ้าของอนุมัติให้ทำความสะอาดวันถัดไปแล้ว ขอบคุณ", ne: "मालिकले भोलिपल्ट सरसफाइ गर्न स्वीकृत गर्नुभयो। धन्यवाद!", vi: "Chủ nhà đã đồng ý dọn vào ngày hôm sau. Cảm ơn bạn!" },
   releasedTitle: { ja: "今回の清掃は不要です", en: "Not needed this time", th: "ครั้งนี้ไม่ต้องไป", ne: "यस पटक आवश्यक छैन", vi: "Lần này không cần" },
   releasedText: { ja: "この清掃はオーナーが別の手配をします。ありがとうございました。", en: "The owner will arrange this cleaning another way. Thank you.", th: "เจ้าของจะจัดการงานนี้ด้วยวิธีอื่น ขอบคุณ", ne: "मालिकले यो सरसफाइ अर्को तरिकाले मिलाउनुहुनेछ। धन्यवाद।", vi: "Chủ nhà sẽ sắp xếp lịch dọn này theo cách khác. Cảm ơn bạn." },
+  poolNote: { ja: "メンバーで募集しています(最大{n}人)。", en: "This job is offered to the team (up to {n} people).", th: "งานนี้เปิดให้ทีม (สูงสุด {n} คน)", ne: "यो काम टोलीलाई दिइएको छ (बढीमा {n} जना)।", vi: "Việc này được gửi cho cả nhóm (tối đa {n} người)." },
+  poolJoin: { ja: "{n}が {t} から入ります。参加する場合は、同じ {t} からになります。", en: "{n} will start at {t}. If you join, you start at the same time, {t}.", th: "{n} จะเริ่ม {t} ถ้าเข้าร่วม จะเริ่มเวลาเดียวกัน {t}", ne: "{n} {t} बजे सुरु गर्नुहुन्छ। तपाईं सामेल हुँदा पनि {t} बजेदेखि नै।", vi: "{n} sẽ bắt đầu lúc {t}. Nếu tham gia, bạn cũng bắt đầu lúc {t}." },
+  btnJoin: { ja: "{t} から参加する", en: "Join from {t}", th: "เข้าร่วมตั้งแต่ {t}", ne: "{t} बजेदेखि सामेल", vi: "Tham gia từ {t}" },
+  closedTitle: { ja: "担当が決まりました", en: "Team decided", th: "ได้ผู้รับงานแล้ว", ne: "टोली तय भयो", vi: "Đã có người nhận" },
+  closedText: { ja: "{d} の {p} の清掃は、{n}が入ることになりました。ありがとうございました。", en: "{n} will do the {p} cleaning on {d}. Thank you.", th: "งานทำความสะอาด {p} วันที่ {d} {n} จะเป็นผู้ทำ ขอบคุณ", ne: "{d} को {p} सरसफाइ {n} ले गर्नुहुनेछ। धन्यवाद।", vi: "Lịch dọn {p} ngày {d} sẽ do {n} làm. Cảm ơn bạn." },
   gone: { ja: "この依頼は変更または取り消されています。", en: "This request has been changed or cancelled.", th: "คำขอนี้ถูกเปลี่ยนหรือยกเลิกแล้ว", ne: "यो अनुरोध परिवर्तन वा रद्द भइसकेको छ।", vi: "Yêu cầu này đã được thay đổi hoặc hủy." },
   already: { ja: "この清掃はすでに完了しています。", en: "This cleaning is already finished.", th: "งานนี้เสร็จเรียบร้อยแล้ว", ne: "यो सरसफाइ पहिले नै सकिएको छ।", vi: "Lịch dọn này đã hoàn thành." },
 };
@@ -103,15 +108,23 @@ export type Job = {
   reservationId: number; date: string | null; co: string | null; prop: string; out: string; inT: string; dur: number;
   nextIn: string | null; nextGuests: number | null;
   asg: { cleaner_id: string; status: string; plan_time: string | null; start_time: string | null; job_date: string;
-    shift_days: number; helper: boolean; prop_date: string | null; prop_time: string | null } | null;
+    shift_days: number; helper: boolean; prop_date: string | null; prop_time: string | null; pool: boolean } | null;
+  poolMax: number; poolOk: Array<{ name: string; plan: string | null }>; // pool requests: who already said OK (first one first)
 };
+// who already said OK to a pool request (oldest first)
+export async function poolTeam(reservationId: number, exceptId = "") {
+  const rows = await db("cleaning_assignments?reservation_id=eq." + reservationId + "&pool=eq.true&status=in.(ok,work,done)" + (exceptId ? "&cleaner_id=neq." + exceptId : "") + "&order=updated_at.asc&select=cleaner_id,plan_time,job_date");
+  if (!rows.length) return [];
+  const cs = await db("cleaners?id=in.(" + rows.map((x: { cleaner_id: string }) => x.cleaner_id).join(",") + ")&select=id,name");
+  return rows.map((x: { cleaner_id: string; plan_time: string | null; job_date: string }) => ({ name: cs.find((c: { id: string }) => c.id === x.cleaner_id)?.name ?? "", plan: x.plan_time, date: x.job_date }));
+}
 export async function loadJob(reservationId: number, cleanerId: string): Promise<Job | null> {
   const r = await db("reservations?id=eq." + reservationId + "&select=id,property_id,check_out,status");
   if (!r.length) return null;
   const [p, pc, a] = await Promise.all([
     db("properties?id=eq." + r[0].property_id + "&select=name"),
-    db("property_cleaning?property_id=eq." + r[0].property_id + "&select=out_time,in_time,duration_min"),
-    db("cleaning_assignments?reservation_id=eq." + reservationId + "&cleaner_id=eq." + cleanerId + "&select=cleaner_id,status,plan_time,start_time,job_date,shift_days,helper,prop_date,prop_time"),
+    db("property_cleaning?property_id=eq." + r[0].property_id + "&select=out_time,in_time,duration_min,max_staff"),
+    db("cleaning_assignments?reservation_id=eq." + reservationId + "&cleaner_id=eq." + cleanerId + "&select=cleaner_id,status,plan_time,start_time,job_date,shift_days,helper,prop_date,prop_time,pool"),
   ]);
   const date: string | null = a[0]?.job_date ?? r[0].check_out ?? null;
   const co: string | null = r[0].check_out ?? null;
@@ -120,6 +133,7 @@ export async function loadJob(reservationId: number, cleanerId: string): Promise
   return {
     reservationId, date, co, prop: p[0]?.name ?? "", out: pc[0]?.out_time ?? "10:00", inT: pc[0]?.in_time ?? "16:00", dur: pc[0]?.duration_min ?? 120,
     nextIn: next[0]?.check_in ?? null, nextGuests: next[0]?.guests ?? null, asg: a[0] ?? null,
+    poolMax: pc[0]?.max_staff ?? 1, poolOk: a[0]?.pool ? await poolTeam(reservationId, cleanerId) : [],
   };
 }
 
@@ -173,7 +187,7 @@ export function finishBubble(date: string, prop: string, startedAt: string, r: n
 export const addDays = (ymd: string, n: number) => new Date(Date.parse(ymd + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
 // the main cleaner may ask for the next day when nobody checks in on the check-out day
 export const nextDayOk = (j: Job) =>
-  !!j.asg && !j.asg.helper && j.asg.shift_days === 0 && ["wait", "ok"].includes(j.asg.status) && !!j.co && j.co >= nowJST().date && (!j.nextIn || j.nextIn > j.co);
+  !!j.asg && !j.asg.helper && !j.asg.pool && j.asg.shift_days === 0 && ["wait", "ok"].includes(j.asg.status) && !!j.co && j.co >= nowJST().date && (!j.nextIn || j.nextIn > j.co);
 export const replyButtons = (j: Job, c: string, lang: Lang): Btn[] => [
   { label: tr("btnOk", lang), data: pb("ok", j.reservationId, c), primary: true },
   ...(nextDayOk(j) ? [{ label: tr("btnNext", lang), data: pb("next", j.reservationId, c) }] : []),
@@ -192,8 +206,8 @@ const LEVEL: Record<string, { fg: string; bg: string; solid?: boolean; label: st
   info: { fg: "#5b6676", bg: "#eef0f3", label: "お知らせ" },
 };
 const KIND_LEVEL: Record<string, string> = {
-  ok: "ok", helped: "ok", moveok: "ok", start: "work", done: "done", adjust: "adjust",
-  cant: "action", norep: "action", nostart: "action", nodone: "action", unlinked: "action", decide: "action", selfarr: "action", conflict: "action",
+  ok: "ok", helped: "ok", moveok: "ok", poolok: "ok", start: "work", done: "done", adjust: "adjust",
+  cant: "action", norep: "action", nostart: "action", nodone: "action", unlinked: "action", decide: "action", selfarr: "action", conflict: "action", nopool: "action",
 };
 export function ownerLevel(kind: string, body: string) {
   const tag = body.match(/^【([^】]{1,20})】/)?.[1] ?? "";

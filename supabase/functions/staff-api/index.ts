@@ -72,7 +72,9 @@ async function load(me: Me) {
   const [props, pcs, others, nextRes, areas] = await Promise.all([
     propIds.length ? db("properties?id=in." + inList(propIds) + "&select=id,name&order=name.asc") : [],
     propIds.length ? db("property_cleaning?property_id=in." + inList(propIds) + "&select=*") : [],
-    resIds.length ? db("cleaning_assignments?reservation_id=in." + inList(resIds) + "&cleaner_id=neq." + me.id + "&select=reservation_id,cleaner_id,status,helper").then((xs: Array<{ helper: boolean; status: string }>) => xs.filter((x) => !x.helper || x.status === "ok")) : [],
+    resIds.length ? db("cleaning_assignments?reservation_id=in." + inList(resIds) + "&cleaner_id=neq." + me.id + "&select=reservation_id,cleaner_id,status,helper,pool,plan_time,updated_at&order=updated_at.asc")
+      // co-workers: people who said OK to "can you cover?" or to a pool request; other people the owner added
+      .then((xs: Array<{ helper: boolean; pool: boolean; status: string }>) => xs.filter((x) => (!x.helper && !x.pool) || ["ok", "work", "done"].includes(x.status))) : [],
     propIds.length ? db("reservations?property_id=in." + inList(propIds) + "&status=eq.confirmed&check_in=gte." + FROM + "&select=id,property_id,check_in,guests&order=check_in.asc") : [],
     memberIds.length ? db("guide_areas?property_id=in." + inList(memberIds) + "&order=sort.asc&select=*") : [],
   ]);
@@ -85,11 +87,15 @@ async function load(me: Me) {
   const jobs = mine.filter((a: { reservation_id: number }) => resOf[a.reservation_id] && nameOf[resOf[a.reservation_id].property_id]).map((a: Record<string, any>) => {
     const r = resOf[a.reservation_id];
     const next = nextRes.find((n: { id: number; property_id: number; check_in: string }) => n.property_id === r.property_id && n.id !== a.reservation_id && n.check_in >= r.check_out);
-    const co = others.filter((o: { reservation_id: number }) => o.reservation_id === a.reservation_id).map((o: { cleaner_id: string }) => ({ c: o.cleaner_id, st: "other" }));
+    const mates = others.filter((o: { reservation_id: number }) => o.reservation_id === a.reservation_id);
+    const co = mates.map((o: { cleaner_id: string }) => ({ c: o.cleaner_id, st: "other" }));
+    const first = a.pool ? mates.find((o: { pool: boolean; plan_time: string | null }) => o.pool && o.plan_time) : null;
     return {
       id: a.reservation_id, prop: nameOf[r.property_id], date: a.job_date, co: r.check_out, nextIn: next ? next.check_in : null, guests: next ? next.guests : null,
       asg: [{ c: me.id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done,
-        shift: a.shift_days ?? 0, helper: !!a.helper, propDate: a.prop_date, propTime: a.prop_time }, ...co],
+        shift: a.shift_days ?? 0, helper: !!a.helper, propDate: a.prop_date, propTime: a.prop_time, pool: !!a.pool }, ...co],
+      // pool request: how many people at most, and the time of the first person who said OK
+      poolMax: a.pool ? Number((pcOf[r.property_id] ?? {}).max_staff ?? 1) : null, poolFirst: first ? { c: first.cleaner_id, plan: first.plan_time } : null,
       reports: reps.filter((x: { reservation_id: number }) => x.reservation_id === a.reservation_id).map((x: { body: string; photos: string[]; created_at: string; kind: string }) => ({ body: x.body, n: x.photos.length, at: x.created_at, kind: x.kind })),
     };
   }).sort((x: { date: string; prop: string }, y: { date: string; prop: string }) => x.date.localeCompare(y.date) || x.prop.localeCompare(y.prop));
