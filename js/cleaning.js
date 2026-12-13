@@ -119,12 +119,13 @@
     st.myLine = { linked: !!(myLine && myLine.line_user_id), code: myLine ? myLine.line_code : null, at: myLine ? myLine.line_linked_at : null };
     st.props = props.map(p => { const x = pcBy[p.id] || {}; return {
       id: p.id, name: p.name, out: x.out_time || '10:00', in: x.in_time || '16:00', dur: x.duration_min || 120, rate: x.rate || 0,
+      mode: x.req_mode || 'main', max: x.max_staff || 1,
       main: cIds.has(x.main_cleaner_id) ? x.main_cleaner_id : null,
       members: pm.filter(m => m.property_id === p.id && cIds.has(m.cleaner_id)).map(m => m.cleaner_id) }; });
     const asgBy = {};
     asg.forEach(a => { if (allIds.has(a.cleaner_id)) (asgBy[a.reservation_id] = asgBy[a.reservation_id] || []).push({
       c: a.cleaner_id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, auto: a.auto, remind: a.remind_count, reminded: a.reminded_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done,
-      date: a.job_date, shift: a.shift_days || 0, helper: !!a.helper, propDate: a.prop_date, propTime: a.prop_time, asked: a.owner_asked_at }); });
+      date: a.job_date, shift: a.shift_days || 0, helper: !!a.helper, pool: !!a.pool, closeAt: a.close_at, at: a.updated_at, propDate: a.prop_date, propTime: a.prop_time, asked: a.owner_asked_at }); });
     const byProp = {};
     res.forEach(r => { (byProp[r.property_id] = byProp[r.property_id] || []).push(r); });
     st.jobs = res.filter(r => r.check_out && nameOf[r.property_id]).map(r => {
@@ -157,7 +158,7 @@
     const pid = (name) => { const p = S.props.find(x => x.name === name); return p ? p.id : null; };
     const out = {};
     out.cleaners = S.allCleaners.map(c => ({ id: c.id, name: c.name, lang: c.lang, contact: c.contact, active: c.active !== false }));
-    out.property_cleaning = S.props.map(p => ({ property_id: p.id, out_time: p.out, in_time: p.in, rate: p.rate, duration_min: p.dur || 120, main_cleaner_id: p.main || null }));
+    out.property_cleaning = S.props.map(p => ({ property_id: p.id, out_time: p.out, in_time: p.in, rate: p.rate, duration_min: p.dur || 120, main_cleaner_id: p.main || null, req_mode: p.mode || 'main', max_staff: p.max || 1 }));
     out.property_cleaners = [];
     S.props.forEach(p => p.members.forEach(m => out.property_cleaners.push({ property_id: p.id, cleaner_id: m })));
     out.cleaning_assignments = [];
@@ -314,11 +315,11 @@
   Object.keys(T8).forEach(k => Object.assign(T[k], T8[k]));
   // 翌日の清掃の希望・代わりのお願い
   const TN = {
-    ja: { nextBtn: '翌日なら行ける', pickNext: '翌日の何時から入れますか?', nextNote: 'チェックアウト日に行けない場合、翌日の時間を希望できます。オーナーと調整して、決まったら LINE でお知らせします。', nextSend: '翌日で希望する', adjSt: '調整中', adjNote: '翌日 {d} {t} からで、オーナーと調整中です。決まったら LINE でお知らせします。', movedNote: 'チェックアウト {d} の翌日の清掃です', helpNote: '担当の方の代わりのお願いです', orNext: 'チェックアウト日は無理でも、翌日なら行けますか?' },
-    en: { nextBtn: 'Next day is OK', pickNext: 'What time can you start the next day?', nextNote: 'If you cannot come on the check-out day, you can ask for a time on the next day. We will check with the owner and tell you on LINE.', nextSend: 'Ask for the next day', adjSt: 'Being arranged', adjNote: 'We are checking with the owner about {d} from {t}. We will tell you on LINE when it is decided.', movedNote: 'Next-day cleaning (check-out {d})', helpNote: 'Covering for the assigned cleaner', orNext: 'Can you come the next day instead?' },
-    th: { nextBtn: 'ไปได้วันถัดไป', pickNext: 'วันถัดไปเริ่มได้กี่โมง?', nextNote: 'ถ้าไปวันเช็กเอาต์ไม่ได้ ขอเวลาวันถัดไปได้ จะปรึกษาเจ้าของแล้วแจ้งทาง LINE', nextSend: 'ขอวันถัดไป', adjSt: 'กำลังปรึกษา', adjNote: 'กำลังปรึกษาเจ้าของเรื่องวันที่ {d} เริ่ม {t} เมื่อตัดสินใจแล้วจะแจ้งทาง LINE', movedNote: 'ทำความสะอาดวันถัดไป (เช็กเอาต์ {d})', helpNote: 'ขอให้ช่วยแทนผู้รับผิดชอบ', orNext: 'ถ้าไปวันเช็กเอาต์ไม่ได้ วันถัดไปไปได้ไหม?' },
-    ne: { nextBtn: 'भोलिपल्ट जान सक्छु', pickNext: 'भोलिपल्ट कति बजे सुरु गर्न सक्नुहुन्छ?', nextNote: 'चेक-आउटको दिन आउन नसके भोलिपल्टको समय माग्न सक्नुहुन्छ। मालिकसँग मिलाएर LINE मा जानकारी दिनेछौं।', nextSend: 'भोलिपल्ट माग्नुहोस्', adjSt: 'मिलाउँदै', adjNote: '{d} {t} बजेदेखिको बारेमा मालिकसँग मिलाउँदै छौं। निर्णय भएपछि LINE मा जानकारी दिनेछौं।', movedNote: 'भोलिपल्टको सरसफाइ (चेक-आउट {d})', helpNote: 'तोकिएका सरसफाइकर्मीको सट्टा', orNext: 'चेक-आउटको दिन नसके भोलिपल्ट आउन सक्नुहुन्छ?' },
-    vi: { nextBtn: 'Ngày hôm sau thì được', pickNext: 'Ngày hôm sau bạn có thể bắt đầu lúc mấy giờ?', nextNote: 'Nếu không thể đến vào ngày trả phòng, bạn có thể xin giờ vào ngày hôm sau. Chúng tôi sẽ trao đổi với chủ nhà và báo qua LINE.', nextSend: 'Xin ngày hôm sau', adjSt: 'Đang trao đổi', adjNote: 'Đang trao đổi với chủ nhà về ngày {d} từ {t}. Khi quyết định xong sẽ báo qua LINE.', movedNote: 'Dọn vào ngày hôm sau (trả phòng {d})', helpNote: 'Làm thay người phụ trách', orNext: 'Nếu không đến được ngày trả phòng, ngày hôm sau có được không?' },
+    ja: { poolNote: 'メンバーで募集しています(最大{n}人)', poolJoin: '{n}さんが {t} から入ります。参加する場合は、同じ {t} からになります。', btnJoin: '{t} から参加する', nextBtn: '翌日なら行ける', pickNext: '翌日の何時から入れますか?', nextNote: 'チェックアウト日に行けない場合、翌日の時間を希望できます。オーナーと調整して、決まったら LINE でお知らせします。', nextSend: '翌日で希望する', adjSt: '調整中', adjNote: '翌日 {d} {t} からで、オーナーと調整中です。決まったら LINE でお知らせします。', movedNote: 'チェックアウト {d} の翌日の清掃です', helpNote: '担当の方の代わりのお願いです', orNext: 'チェックアウト日は無理でも、翌日なら行けますか?' },
+    en: { poolNote: 'Offered to the team (up to {n} people)', poolJoin: '{n} will start at {t}. If you join, you start at the same time, {t}.', btnJoin: 'Join from {t}', nextBtn: 'Next day is OK', pickNext: 'What time can you start the next day?', nextNote: 'If you cannot come on the check-out day, you can ask for a time on the next day. We will check with the owner and tell you on LINE.', nextSend: 'Ask for the next day', adjSt: 'Being arranged', adjNote: 'We are checking with the owner about {d} from {t}. We will tell you on LINE when it is decided.', movedNote: 'Next-day cleaning (check-out {d})', helpNote: 'Covering for the assigned cleaner', orNext: 'Can you come the next day instead?' },
+    th: { poolNote: 'เปิดให้ทีม (สูงสุด {n} คน)', poolJoin: '{n} จะเริ่ม {t} ถ้าเข้าร่วม จะเริ่มเวลาเดียวกัน {t}', btnJoin: 'เข้าร่วมตั้งแต่ {t}', nextBtn: 'ไปได้วันถัดไป', pickNext: 'วันถัดไปเริ่มได้กี่โมง?', nextNote: 'ถ้าไปวันเช็กเอาต์ไม่ได้ ขอเวลาวันถัดไปได้ จะปรึกษาเจ้าของแล้วแจ้งทาง LINE', nextSend: 'ขอวันถัดไป', adjSt: 'กำลังปรึกษา', adjNote: 'กำลังปรึกษาเจ้าของเรื่องวันที่ {d} เริ่ม {t} เมื่อตัดสินใจแล้วจะแจ้งทาง LINE', movedNote: 'ทำความสะอาดวันถัดไป (เช็กเอาต์ {d})', helpNote: 'ขอให้ช่วยแทนผู้รับผิดชอบ', orNext: 'ถ้าไปวันเช็กเอาต์ไม่ได้ วันถัดไปไปได้ไหม?' },
+    ne: { poolNote: 'टोलीलाई दिइएको (बढीमा {n} जना)', poolJoin: '{n} {t} बजे सुरु गर्नुहुन्छ। सामेल हुँदा पनि {t} बजेदेखि नै।', btnJoin: '{t} बजेदेखि सामेल', nextBtn: 'भोलिपल्ट जान सक्छु', pickNext: 'भोलिपल्ट कति बजे सुरु गर्न सक्नुहुन्छ?', nextNote: 'चेक-आउटको दिन आउन नसके भोलिपल्टको समय माग्न सक्नुहुन्छ। मालिकसँग मिलाएर LINE मा जानकारी दिनेछौं।', nextSend: 'भोलिपल्ट माग्नुहोस्', adjSt: 'मिलाउँदै', adjNote: '{d} {t} बजेदेखिको बारेमा मालिकसँग मिलाउँदै छौं। निर्णय भएपछि LINE मा जानकारी दिनेछौं।', movedNote: 'भोलिपल्टको सरसफाइ (चेक-आउट {d})', helpNote: 'तोकिएका सरसफाइकर्मीको सट्टा', orNext: 'चेक-आउटको दिन नसके भोलिपल्ट आउन सक्नुहुन्छ?' },
+    vi: { poolNote: 'Gửi cho cả nhóm (tối đa {n} người)', poolJoin: '{n} sẽ bắt đầu lúc {t}. Nếu tham gia, bạn cũng bắt đầu lúc {t}.', btnJoin: 'Tham gia từ {t}', nextBtn: 'Ngày hôm sau thì được', pickNext: 'Ngày hôm sau bạn có thể bắt đầu lúc mấy giờ?', nextNote: 'Nếu không thể đến vào ngày trả phòng, bạn có thể xin giờ vào ngày hôm sau. Chúng tôi sẽ trao đổi với chủ nhà và báo qua LINE.', nextSend: 'Xin ngày hôm sau', adjSt: 'Đang trao đổi', adjNote: 'Đang trao đổi với chủ nhà về ngày {d} từ {t}. Khi quyết định xong sẽ báo qua LINE.', movedNote: 'Dọn vào ngày hôm sau (trả phòng {d})', helpNote: 'Làm thay người phụ trách', orNext: 'Nếu không đến được ngày trả phòng, ngày hôm sau có được không?' },
   };
   Object.keys(TN).forEach(k => Object.assign(T[k], TN[k]));
   // お客様の声(清掃へのほめ言葉)
@@ -397,7 +398,20 @@
   // short notice: the cleaning is today or tomorrow and somebody has not replied yet
   const isRush = (j) => j.date >= TODAY && dayDiff(TODAY, j.date) <= 1 && j.asg.some(a => a.st === 'wait');
   const stuck = (j) => j.asg.filter(a => a.st === 'wait' && (isLate(a) || isRush(j)));
-  const jobStatus = (j) => {
+  const IN = ['ok', 'work', 'done', 'other'];
+  const activeAsg = (j) => {
+    if (!j.asg.some(a => a.pool)) return j.asg;
+    const anyOk = j.asg.some(a => IN.includes(a.st));
+    return j.asg.filter(a => !a.pool || IN.includes(a.st) || (a.st === 'wait' && !anyOk));
+  };
+  const poolFirstOf = (j) => {
+    if (j.poolFirst) return { name: cl(j.poolFirst.c).name, plan: j.poolFirst.plan };
+    const f = j.asg.filter(a => a.pool && IN.includes(a.st) && a.plan).sort((x, y) => String(x.at || '').localeCompare(String(y.at || '')))[0];
+    return f ? { name: cl(f.c).name, plan: f.plan } : null;
+  };
+  const jobStatus = (j0) => {
+    if (j0.asg.some(a => a.pool) && !activeAsg(j0).length) return 'bad'; // everybody in the pool said "cannot"
+    const j = { ...j0, asg: activeAsg(j0) };
     if (!j.asg.length) return j.date < TODAY ? 'old' : j.date > addDays(TODAY, S.rule.horizon) ? 'pre' : 'none';
     if (j.asg.some(a => a.st === 'adjust')) return 'adj'; // the main cleaner asked for the next day
     if (j.asg.some(a => a.st === 'cant')) return 'bad';
@@ -631,12 +645,19 @@
     if (others.length) c.append(el('div', 'with', t('with') + ': ' + others.join(', ')));
     if (j.co && j.co !== j.date) c.append(el('div', 'with', t('movedNote').replace('{d}', dateFmt(j.co, UI.lang) + ' ' + wdFmt(j.co, UI.lang))));
     if (a.helper && a.st === 'wait') c.append(el('div', 'with', t('helpNote')));
+    const pf = a.pool && a.st === 'wait' ? poolFirstOf(j) : null;
+    if (a.pool && a.st === 'wait') {
+      c.append(el('div', 'with', t('poolNote').replace('{n}', j.poolMax || prop(j.prop).max || 1)));
+      if (pf) c.append(el('div', 'planned', t('poolJoin').replace('{n}', pf.name.replace(/さん$/, '')).split('{t}').join(pf.plan)));
+    }
     if (a.st === 'adjust') c.append(el('div', 'planned adj', t('adjNote').replace('{d}', dateFmt(a.propDate, UI.lang) + ' ' + wdFmt(a.propDate, UI.lang)).replace('{t}', a.propTime)));
 
     if (a.st === 'wait') {
       const act = el('div', 'actions');
       const no = el('button', 'btn ghost', t('cant')); no.type = 'button'; no.onclick = () => openCant(j);
-      const yes = el('button', 'btn big-ok', t('okBtn')); yes.type = 'button'; yes.onclick = () => openTime(j);
+      const yes = el('button', 'btn big-ok', pf ? t('btnJoin').replace('{t}', pf.plan) : t('okBtn')); yes.type = 'button';
+      // pool: the 2nd person joins at the time the 1st one chose
+      yes.onclick = pf ? () => { staffDo('ok', { r: j.id, t: pf.plan }); a.plan = pf.plan; a.st = 'ok'; render(); } : () => openTime(j);
       act.append(no, yes); c.append(act);
       if (nextOk(j, a)) { const nx = el('button', 'btn ghost', t('nextBtn')); nx.type = 'button'; nx.onclick = () => openNext(j); c.append(nx); }
     }
@@ -768,7 +789,7 @@
   // the main cleaner may ask for the next day when nobody checks in on the check-out day
   function nextOk(j, a) {
     const co = j.co || j.date;
-    return !!a && !a.helper && !(a.shift > 0) && ['wait', 'ok'].includes(a.st) && co >= TODAY && (!j.nextIn || j.nextIn > co);
+    return !!a && !a.helper && !a.pool && !(a.shift > 0) && ['wait', 'ok'].includes(a.st) && co >= TODAY && (!j.nextIn || j.nextIn > co);
   }
   function openNext(j) {
     const p = prop(j.prop), a = j.asg.find(x => x.c === UI.who), nd = addDays(j.co || j.date, 1);
@@ -904,7 +925,8 @@
     S.jobs.forEach(j => {
       if (j.date.slice(0, 7) !== month) return;
       const a = j.asg.find(x => x.c === cid && x.st === 'done'); if (!a) return;
-      const share = j.asg.length >= 2 ? 0.5 : 1;
+      const n = j.asg.filter(x => IN.includes(x.st)).length; // the fee is split by the people who came
+      const share = n >= 2 ? 1 / n : 1;
       const rate = a.rateDone != null ? a.rateDone : prop(j.prop).rate; // fixed when finished
       const base = rate * share;
       // the owner may have changed the fee for this cleaning (urgent request etc.)
@@ -1068,7 +1090,7 @@
     if (UI.followOpen) ban.append(body);
     body.append(el('div', 'note', 'チェックアウトの予定は、メイン担当に自動で送信されます。' + (waiting ? '返事待ちは ' + waiting + '件。' : '') + '1日返事がないと自動で催促し、' + S.rule.replyDays + '日たっても返事がないとき、または清掃日が明日以内のときに、ここに表示されます。'));
     const top = el('div', 'mgr');
-    const noMain = S.props.filter(p => !p.main);
+    const noMain = S.props.filter(p => !p.main && p.mode !== 'pool');
     if (!S.cleaners.length || noMain.length) {
       const sb0 = el('div', 'banner warn');
       if (!S.cleaners.length) sb0.append(el('div', 'h', '最初の準備:清掃員を登録してください'), el('div', 'note', '①「清掃員」タブで清掃員を追加 → ②「施設と担当」タブで施設ごとの担当とメイン担当を選ぶ。メイン担当を選ぶと、その施設の清掃依頼が自動で送られます。'));
@@ -1120,7 +1142,15 @@
         const lm = lateMin(a); if (lm > 0) tm.append(document.createTextNode(' '), el('span', 'late', lm + '分遅れ'));
         span.append(tm); who.append(span);
       });
-      if (j.asg.filter(a => !a.helper || ['ok', 'work', 'done'].includes(a.st)).length >= 2) who.append(el('span', 'note', '2名(清掃料は折半)'));
+      const nIn = j.asg.filter(a => (!a.helper && !a.pool) || IN.includes(a.st)).length;
+      if (nIn >= 2) who.append(el('span', 'note', nIn + '名(清掃料は' + (nIn === 2 ? '折半' : nIn + '等分') + ')'));
+      // pool request still open: how many people at most, and when it is decided
+      const open = j.asg.filter(a => a.pool && a.st === 'wait');
+      if (open.length && j.date >= TODAY) {
+        const ca = open.map(a => a.closeAt).filter(Boolean).sort()[0];
+        const dt = ca ? new Date(new Date(ca).getTime() + 9 * 3600e3).toISOString() : '';
+        who.append(el('span', 'note', 'メンバーに募集中(最大' + prop(j.prop).max + '名' + (dt ? '・' + jaDate(dt.slice(0, 10)) + ' ' + dt.slice(11, 16) + ' に確定' : '') + ')'));
+      }
       body.append(who);
       if (j.reports && j.reports.length) {
         const rb = el('button', 'linkbtn', '📝 清掃員からの報告・Before ' + j.reports.length + '件(写真 ' + j.reports.reduce((n, r) => n + r.n, 0) + '枚)を見る'); rb.type = 'button'; rb.style.alignSelf = 'flex-start';
@@ -1402,7 +1432,7 @@
     const card = el('div', 'card panel');
     card.append(el('h2', null, '施設と担当'));
     const tw = el('div', 'table-wrap'); const tb = el('table');
-    const hr = el('tr'); ['施設', 'OUT〜IN', '清掃にかかる時間', '清掃料(1回)', '担当する清掃員', 'メイン担当(自動送信の送り先)'].forEach(x => hr.append(el('th', null, x)));
+    const hr = el('tr'); ['施設', 'OUT〜IN', '清掃にかかる時間', '清掃料(1回)', '担当する清掃員', '依頼のしかた', 'メイン担当(自動送信の送り先)'].forEach(x => hr.append(el('th', null, x)));
     const thead = el('thead'); thead.append(hr); const body = el('tbody');
     S.props.forEach(p => {
       const tr = el('tr'); tr.append(el('td', null, p.name));
@@ -1434,15 +1464,22 @@
       const eb = el('button', 'linkbtn', editing ? '完了' : '変更'); eb.type = 'button';
       eb.onclick = () => { UI.editMembers = editing ? null : p.id; render(); };
       td3.append(eb); tr.append(td3);
+      const tdM = el('td'); const sM = el('select'); sM.setAttribute('aria-label', p.name + ' 依頼のしかた');
+      [['main', 'メイン担当に依頼'], ['pool1', 'メンバーに募集(1名)'], ['pool2', 'メンバーに募集(最大2名)'], ['pool3', 'メンバーに募集(最大3名)']].forEach(([v, l]) => { const op = el('option', null, l); op.value = v; sM.append(op); });
+      sM.value = p.mode === 'pool' ? 'pool' + (p.max || 1) : 'main';
+      sM.onchange = () => { if (sM.value === 'main') { p.mode = 'main'; p.max = 1; } else { p.mode = 'pool'; p.max = Number(sM.value.slice(4)); } render(); };
+      tdM.append(sM);
+      if (p.mode === 'pool') tdM.append(el('div', 'note', p.members.length ? 'メンバー ' + p.members.length + '名に依頼' : 'メンバーがいません'));
+      tr.append(tdM);
       const td4 = el('td'); const s3 = el('select');
       S.cleaners.filter(c => p.members.includes(c.id)).forEach(c => { const op = el('option', null, c.name); op.value = c.id; s3.append(op); });
       { const op = el('option', null, p.members.length ? '(未設定)' : '(担当なし)'); op.value = ''; s3.prepend(op); }
       s3.value = p.main || ''; s3.setAttribute('aria-label', p.name + ' メイン担当'); s3.onchange = () => { p.main = s3.value || null; };
-      td4.append(s3); tr.append(td4);
+      td4.append(s3); if (p.mode === 'pool') { s3.disabled = true; td4.append(el('div', 'note', '募集のときは使いません')); } tr.append(td4);
       body.append(tr);
     });
     tb.append(thead, body); tw.append(tb); card.append(tw);
-    card.append(el('div', 'note', '「担当する清掃員」に入っている人だけが、その施設の清掃とガイドを見られます。担当は「変更」から選ぶか、「清掃員」タブでまとめて選べます(すべての施設もまとめて選べます)。メイン担当は自動送信の送り先です。「清掃にかかる時間」は、清掃員が選べる開始時間の上限になります(チェックインの時刻 − この時間 まで)。'));
+    card.append(el('div', 'note', '「担当する清掃員」に入っている人だけが、その施設の清掃とガイドを見られます。担当は「変更」から選ぶか、「清掃員」タブでまとめて選べます(すべての施設もまとめて選べます)。メイン担当は自動送信の送り先です。「依頼のしかた」を「メンバーに募集」にすると、担当する清掃員の全員に依頼が届き、先に OK した人から最大人数まで決まります(2人目以降は1人目の開始時間に合わせます)。清掃日の2日前の18時に、それまでに OK した人で確定します。清掃料は入った人数で等分します。「清掃にかかる時間」は、清掃員が選べる開始時間の上限になります(チェックインの時刻 − この時間 まで)。'));
     wrap.append(card);
     return wrap;
   }

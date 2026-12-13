@@ -213,3 +213,13 @@
 - オーナーへの LINE は緊急度で色分けしたカード(`ownerBubble`):至急=赤い帯、要対応=赤、調整中=オレンジ、OK=青、開始=紫、完了=緑、報告=灰。お客様の声の週報だけは文字のまま。
 - 移行:`supabase/migrations/20261212_next_day.sql`(試験・本番とも適用済み)。Edge Function は line-send・line-webhook・staff-api を両方に配置済み。本番のページ js/cleaning.js・css/cleaning.css も同じ内容。
 - 動作確認:`node --experimental-strip-types tools/linetest/run_nextday.mjs`、`tools/check_nextday.py`(清掃員画面)、`tools/check_nextday_owner.py`(オーナー画面)。SQL の流れはトランザクション内で確認済み(代わりの OK・全員不可→判断→翌日→予約が入って戻る・自分で手配)。
+
+### 2026-12-13 施設ごとの依頼のしかた「メンバーに募集」(試験・本番とも 12/13 に反映)
+- 設定 → 施設と担当 の「依頼のしかた」:`property_cleaning.req_mode`('main' = メイン担当に依頼/'pool' = メンバーに募集)、`max_staff`(1〜3)。募集のときはメイン担当の欄は使わない。
+- 毎時の同期 `cleaning_sync`:新しい依頼を、募集の施設ではメンバー全員に送る(`cleaning_assignments.pool = true`、`close_at` = 清掃日の2日前 18:00。それを過ぎて入った予約は依頼から3時間後。`cleaning_pool_deadline`)。設定を変える前に送った依頼はそのまま(未回答でも切り替わらない)。
+- 先に OK した人から `max_staff` 人まで。2人目以降は1人目の開始時間に合わせる(LINE は「〇〇さんが 10:30 から入ります…」+「10:30 から参加する」ボタン1つ、アプリも同じ)。オーナーへの【OK】に「(〇〇さんの時間に合わせて参加)」。
+- 確定 `cleaning_pool_close`:定員が埋まった時(トリガー `cleaning_pool_answer`)、または締め切りに1人以上(10分ごとの `cleaning_watch`)。返事待ちの人の依頼を消し、kind `closed`「〇月〇日 〇〇時〜の △△ の清掃は、〇〇さんが入ることになりました」。オーナーに【OK・確定】(kind `poolok`、青)。
+- 締め切りに誰もいない/全員が行けない → オーナーに【要対応】(kind `nopool`、20時間に1回まで)。募集の「行けない」は1件ずつオーナーに知らせない。募集の依頼は「返事なし」の通知と「翌日なら行ける」の対象外。
+- 清掃料は人数で等分(ok/work/done の人数で 1/n)。アプリのカードに「2名(清掃料は折半)」「メンバーに募集中(最大N名・M/D HH:MM に確定)」。
+- 移行:`supabase/migrations/20261213_pool.sql`(`cleaning_pool_1` / `_2`、試験・本番とも適用済み)。Edge Function 3つ、js/cleaning.js を本番に反映済み。
+- 動作確認:`node --experimental-strip-types tools/linetest/run_pool.mjs`。試験 LINE でじゅん・のりこの2人の流れを 12/13 に確認済み(試験予約は削除済み)。
