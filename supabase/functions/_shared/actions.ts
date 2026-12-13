@@ -33,7 +33,6 @@ export async function cleanerAction(me: { id: string; name: string }, a: string,
     db("cleaning_assignments?reservation_id=eq." + r + "&cleaner_id=eq." + me.id + "&status=eq." + st, "PATCH", { ...body, updated_at: new Date().toISOString() });
   if (st === "done") return { ok: false, code: "already" };
   if (st === "adjust") return { ok: false, code: "adjusting" };
-  // an answer to "can you cover?": the database tells the owner (trigger cleaning_helper_answer)
   // an answer to "can you cover?" or to a pool request: the database tells the owner when it matters
   const helperAnswer = (j.asg.helper || j.asg.pool) && st === "wait";
   // pool request: the 2nd and later people start at the time the 1st one chose

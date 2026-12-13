@@ -6,7 +6,7 @@
 // Secrets: LINE_CHANNEL_SECRET(署名の確認用)、LINE_CHANNEL_ACCESS_TOKEN(返信用)
 // LINE からの呼び出しなので verify_jwt は false。代わりに署名(X-Line-Signature)を確認する。
 import { cantText, proposeNextDay } from "../_shared/actions.ts";
-import { addDays, asLang, dateLabel, db, finishBubble, poolTeam, jaDate, lateMinutes, lineApi, LINE_TOKEN, loadJob, nextDayOk, nowJST, pb, rpc, startBubble, timeChoices, tr, type Lang } from "../_shared/line.ts";
+import { addDays, asLang, dateLabel, db, finishBubble, jaDate, lateMinutes, lineApi, LINE_TOKEN, loadJob, nextDayOk, nowJST, pb, rpc, startBubble, timeChoices, tr, type Lang } from "../_shared/line.ts";
 
 const SECRET = Deno.env.get("LINE_CHANNEL_SECRET") ?? "";
 
