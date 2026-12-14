@@ -223,3 +223,12 @@
 - 清掃料は人数で等分(ok/work/done の人数で 1/n)。アプリのカードに「2名(清掃料は折半)」「メンバーに募集中(最大N名・M/D HH:MM に確定)」。
 - 移行:`supabase/migrations/20261213_pool.sql`(`cleaning_pool_1` / `_2`、試験・本番とも適用済み)。Edge Function 3つ、js/cleaning.js を本番に反映済み。
 - 動作確認:`node --experimental-strip-types tools/linetest/run_pool.mjs`。試験 LINE でじゅん・のりこの2人の流れを 12/13 に確認済み(試験予約は削除済み)。
+
+### 2026-12-14 オーナーが予定を確定する・スマートフォンの清掃カード(試験・本番とも 12/14 に反映)
+- 清掃カードの「予定を確定」:電話や直接の LINE で決まった清掃を、オーナーが清掃員(最大3名)・清掃日・開始時間を指定して確定する。返事は待たない。
+  - データベース `cleaning_owner_fix(p_r, p_cleaners uuid[], p_date, p_time, p_force, p_who)`:清掃日はチェックアウト日以降、次のチェックインの日まで(なければ制限なし)。次のチェックインの日に清掃時間が足りない時間は `late` を返し、画面で警告して `p_force` で確定。
+  - 状態 ok・`shift_days` = 清掃日 − チェックアウト日(制約を 0〜1 から 0 以上に変更)・`fixed_at` / `fixed_by` に記録。選ばなかった人の依頼は削除して kind `filled`。確定した人に kind `fixed`(返事ボタンなし、当日なら開始ボタン付き)、オーナーに kind `fixok`【OK・確定】(青)、清掃員の履歴 `cleaning_log` に記録。
+  - 毎時の同期:清掃日より前に次のチェックインが入ったらチェックアウト日に戻して聞き直し、オーナーに【至急・要対応】(予約ごとに1件にまとめる)。オーナーが警告を承知で確定した時間(`fixed_at`)は戻さない。
+- スマートフォン(幅 520px 以下)の清掃カード:ボタンはカードの下に1行で並べる。清掃員の名前と状態は1行にまとめ、送信日・予定時間はその下。
+- 移行:`supabase/migrations/20261214_owner_fix.sql`(試験・本番とも適用済み)。line-send を両方に配置。ページは cleaning.html / staff.html の `?v=202612141830` で読み込み直させる。
+- 動作確認:`node --experimental-strip-types tools/linetest/run_fix.mjs`、`python3 tools/check_fix.py`(予定を確定する画面)、`python3 tools/check_card_mobile.py`(スマートフォンの清掃カード)。偽データは `tools/fake_supabase_fix.js`。
