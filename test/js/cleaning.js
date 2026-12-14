@@ -1129,7 +1129,7 @@
       if (!j.asg.length) who.append(el('span', 'note', past ? '記録がありません' : s === 'pre' ? 'まだ送信していません(清掃日の ' + S.rule.horizon + '日前になると自動で送信します)' : prop(j.prop).main ? 'まだ誰にも依頼していません' : 'メイン担当が決まっていないため、自動送信できていません'));
       j.asg.forEach(a => {
         const map = { wait: ['s-wait', '返事待ち'], ok: ['s-ok', 'OK'], work: ['s-work', '清掃中'], done: ['s-done', '完了'], cant: ['s-bad', '行けない'], adjust: ['s-wait', '調整中'] };
-        const span = el('span'); span.style.display = 'inline-flex'; span.style.gap = '6px'; span.style.alignItems = 'center';
+        const span = el('span', 'pp'); // one person: name and state stay together, the times wrap below
         span.append(el('span', 'nm', cl(a.c).name + (a.helper ? '(代わり)' : '')), isLate(a) ? pillEl('s-bad', '返事なし ' + waitDays(a) + '日') : pillEl(...map[a.st]));
         const parts = [];
         if (a.st === 'adjust') parts.push('翌日 ' + jaDate(a.propDate) + ' ' + a.propTime + ' からを希望');
