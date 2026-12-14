@@ -1,9 +1,9 @@
 // 清掃アプリのお知らせを LINE で送る(試験環境 Lazurite Test)
 // - cleaning_messages に記録されたお知らせを、データベースのトリガーから呼ばれて送る
 // - 呼び出しの確認は合言葉(cleaning_dispatch.key)。LINE やブラウザからは呼ばれないので verify_jwt は false
-// - 清掃員へ:依頼・催促・日程変更・取り消し・明日の清掃(前日18時)・本日の清掃・代わりのお願い・翌日に決定・お願いの終了(その人の言語、ボタン付き)
+// - 清掃員へ:依頼・催促・日程変更・取り消し・明日の清掃(前日18時)・本日の清掃・代わりのお願い・翌日に決定・オーナーが確定・お願いの終了(その人の言語、ボタン付き)
 // - オーナーへ:連携しているオーナー全員に、緊急度で色分けしたカードで送る(翌日でよいかの判断にはボタン)。お客様の声の週報だけは文字のまま
-import { asLang, bubble, dateLabel, db, poolTeam, jobLines, lineApi, loadJob, ownerBubble, pb, replyButtons, reportUri, rpc, tr } from "../_shared/line.ts";
+import { asLang, bubble, dateLabel, db, poolTeam, jobLines, lineApi, loadJob, nowJST, ownerBubble, pb, replyButtons, reportUri, rpc, tr } from "../_shared/line.ts";
 
 type Msg = { id: number; audience: string; cleaner_id: string | null; reservation_id: number | null; kind: string; body: string };
 
@@ -37,6 +37,15 @@ async function sendToCleaner(m: Msg) {
     if (m.kind === "help") {
       if (st !== "wait") return mark(m.id, "stale");
       msg = bubble(tr("helpTitle", lang), [...jobLines(j, lang), tr("helpText", lang)], replyButtons(j, m.cleaner_id!, lang), "#b45309");
+    } else if (m.kind === "fixed") {
+      // the owner set the date and time (agreed by phone etc.): no answer needed; on the day itself, the start buttons too
+      if (st !== "ok") return mark(m.id, "stale");
+      const lines = jobLines(j, lang);
+      if (j.asg.plan_time) lines.push(tr("plan", lang, { t: j.asg.plan_time }));
+      lines.push(tr("fixedText", lang));
+      msg = bubble(tr("fixedTitle", lang), lines, j.date === nowJST().date
+        ? [{ label: tr("btnStart", lang), data: pb("start", j.reservationId, m.cleaner_id!), primary: true }, { label: tr("btnBefore", lang), uri: reportUri(j.reservationId, "before") }]
+        : []);
     } else if (m.kind === "moved") {
       if (st !== "ok") return mark(m.id, "stale");
       const lines = jobLines(j, lang);

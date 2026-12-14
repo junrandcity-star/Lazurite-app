@@ -60,6 +60,8 @@ export const T: Record<string, Record<Lang, string>> = {
   btnJoin: { ja: "{t} から参加する", en: "Join from {t}", th: "เข้าร่วมตั้งแต่ {t}", ne: "{t} बजेदेखि सामेल", vi: "Tham gia từ {t}" },
   closedTitle: { ja: "担当が決まりました", en: "Team decided", th: "ได้ผู้รับงานแล้ว", ne: "टोली तय भयो", vi: "Đã có người nhận" },
   closedText: { ja: "{d} の {p} の清掃は、{n}が入ることになりました。ありがとうございました。", en: "{n} will do the {p} cleaning on {d}. Thank you.", th: "งานทำความสะอาด {p} วันที่ {d} {n} จะเป็นผู้ทำ ขอบคุณ", ne: "{d} को {p} सरसफाइ {n} ले गर्नुहुनेछ। धन्यवाद।", vi: "Lịch dọn {p} ngày {d} sẽ do {n} làm. Cảm ơn bạn." },
+  fixedTitle: { ja: "予定が決まりました", en: "Your schedule is set", th: "กำหนดการได้รับการยืนยันแล้ว", ne: "तालिका तय भयो", vi: "Lịch đã được chốt" },
+  fixedText: { ja: "オーナーが予定を確定しました。違う場合はオーナーに連絡してください。", en: "The owner has set this schedule. If it is not right, please contact the owner.", th: "เจ้าของได้ยืนยันกำหนดการนี้แล้ว หากไม่ถูกต้อง กรุณาติดต่อเจ้าของ", ne: "मालिकले यो तालिका तय गर्नुभयो। मिलेन भने मालिकलाई सम्पर्क गर्नुहोस्।", vi: "Chủ nhà đã chốt lịch này. Nếu không đúng, vui lòng liên hệ chủ nhà." },
   gone: { ja: "この依頼は変更または取り消されています。", en: "This request has been changed or cancelled.", th: "คำขอนี้ถูกเปลี่ยนหรือยกเลิกแล้ว", ne: "यो अनुरोध परिवर्तन वा रद्द भइसकेको छ।", vi: "Yêu cầu này đã được thay đổi hoặc hủy." },
   already: { ja: "この清掃はすでに完了しています。", en: "This cleaning is already finished.", th: "งานนี้เสร็จเรียบร้อยแล้ว", ne: "यो सरसफाइ पहिले नै सकिएको छ।", vi: "Lịch dọn này đã hoàn thành." },
 };
@@ -206,7 +208,7 @@ const LEVEL: Record<string, { fg: string; bg: string; solid?: boolean; label: st
   info: { fg: "#5b6676", bg: "#eef0f3", label: "お知らせ" },
 };
 const KIND_LEVEL: Record<string, string> = {
-  ok: "ok", helped: "ok", moveok: "ok", poolok: "ok", start: "work", done: "done", adjust: "adjust",
+  ok: "ok", helped: "ok", moveok: "ok", poolok: "ok", fixok: "ok", start: "work", done: "done", adjust: "adjust",
   cant: "action", norep: "action", nostart: "action", nodone: "action", unlinked: "action", decide: "action", selfarr: "action", conflict: "action", nopool: "action",
 };
 export function ownerLevel(kind: string, body: string) {
