@@ -125,7 +125,7 @@
     const asgBy = {};
     asg.forEach(a => { if (allIds.has(a.cleaner_id)) (asgBy[a.reservation_id] = asgBy[a.reservation_id] || []).push({
       c: a.cleaner_id, st: a.status, plan: a.plan_time, start: a.start_time, end: a.end_time, sent: a.sent_on, auto: a.auto, remind: a.remind_count, reminded: a.reminded_on, fee: a.fee_override, feeNote: a.fee_note, rateDone: a.rate_at_done,
-      date: a.job_date, shift: a.shift_days || 0, helper: !!a.helper, pool: !!a.pool, closeAt: a.close_at, at: a.updated_at, propDate: a.prop_date, propTime: a.prop_time, asked: a.owner_asked_at }); });
+      date: a.job_date, shift: a.shift_days || 0, helper: !!a.helper, pool: !!a.pool, closeAt: a.close_at, at: a.updated_at, propDate: a.prop_date, propTime: a.prop_time, asked: a.owner_asked_at, fixedAt: a.fixed_at }); });
     const byProp = {};
     res.forEach(r => { (byProp[r.property_id] = byProp[r.property_id] || []).push(r); });
     st.jobs = res.filter(r => r.check_out && nameOf[r.property_id]).map(r => {
@@ -1123,7 +1123,7 @@
       meta.append(document.createTextNode('OUT ' + p.out + ' → 次のIN '));
       meta.append(same ? el('span', 'tight', '当日 ' + p.in) : document.createTextNode(j.nextIn ? jaDate(j.nextIn) : '未定'));
       if (j.guests != null) meta.append(document.createTextNode(' · 次のお客様 ' + j.guests + '人'));
-      if (j.co && j.co !== j.date) meta.append(document.createTextNode(' · チェックアウト ' + jaDate(j.co) + ' の翌日の清掃'));
+      if (j.co && j.co !== j.date) { const dd = dayDiff(j.co, j.date); meta.append(document.createTextNode(' · チェックアウト ' + jaDate(j.co) + (dd === 1 ? ' の翌日の清掃' : ' の' + dd + '日後の清掃'))); }
       body.append(meta);
       const who = el('div', 'who');
       if (!j.asg.length) who.append(el('span', 'note', past ? '記録がありません' : s === 'pre' ? 'まだ送信していません(清掃日の ' + S.rule.horizon + '日前になると自動で送信します)' : prop(j.prop).main ? 'まだ誰にも依頼していません' : 'メイン担当が決まっていないため、自動送信できていません'));
@@ -1136,6 +1136,7 @@
         if (a.sent && !a.start) parts.push((a.auto ? '自動送信 ' : '送信 ') + md(a.sent) + (a.remind ? '(再送' + a.remind + '回)' : ''));
         if (nudged(a)) parts.push('自動で催促 ' + md(addDays(a.sent, REMIND_AFTER)));
         if (a.plan) parts.push('予定 ' + a.plan);
+        if (a.fixedAt && a.st === 'ok') parts.push('オーナーが確定');
         if (a.start) parts.push('開始 ' + a.start);
         if (a.end) parts.push('完了 ' + a.end);
         const tm = el('span', 'tm', parts.join(' / '));
@@ -1161,12 +1162,100 @@
       if (!past && s !== 'done') {
         if (follow) act.append(...followBtns(j));
         else { const b = el('button', 'btn small ghost', s === 'none' || s === 'pre' ? '依頼する' : '変更'); b.type = 'button'; b.onclick = () => openAssign(j); act.append(b); }
+        // agreed by phone or LINE: the owner sets the cleaner, date and time directly
+        if (s !== 'work') { const f = el('button', 'btn small ghost', '予定を確定'); f.type = 'button'; f.onclick = () => openFix(j); act.append(f); }
       }
       c.append(act);
       wrap.append(c);
     });
     if (!list.length) wrap.append(el('div', 'empty', '該当する清掃はありません'));
     return wrap;
+  }
+  // owner: set the schedule directly (cleaners, date, start time) after agreeing by phone or LINE
+  function openFix(j) {
+    const p = prop(j.prop), co = j.co || j.date;
+    const cur = j.asg.filter(a => a.st === 'ok');
+    const sel = new Set((cur.length ? cur : j.asg.filter(a => ['wait', 'adjust'].includes(a.st) && !a.pool && !a.helper)).map(a => a.c));
+    if (!sel.size && p.main) sel.add(p.main);
+    const minD = co > TODAY ? co : TODAY;
+    let date = j.date >= minD ? j.date : minD, time = (cur[0] && cur[0].plan) || p.out, showOthers = false, busy = false, msg = '', force = false;
+    UI.sheet = () => {
+      const bg = el('div', 'sheet-bg'); bg.onclick = (e) => { if (e.target === bg && !busy) { UI.sheet = null; render(); } };
+      const sh = el('div', 'sheet'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true');
+      sh.append(el('h3', null, '予定を確定する'), el('div', 'muted', j.prop + ' · チェックアウト ' + jaDate(co) + ' ' + p.out + ' · 次のチェックイン ' + (j.nextIn ? jaDate(j.nextIn) + ' ' + p.in : '未定')));
+      // cleaners (up to 3)
+      const list = el('div', 'picklist'); const boxes = [];
+      const sync = () => { boxes.forEach(i => { i.disabled = !i.checked && sel.size >= 3; }); go.disabled = busy || !sel.size || !time; };
+      const row = (c, outside) => {
+        const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = sel.has(c.id); boxes.push(cb);
+        cb.onchange = () => { if (cb.checked) sel.add(c.id); else sel.delete(c.id); sync(); };
+        lab.append(cb, el('span', null, c.name + '(' + LANG_JA[c.lang] + ')'));
+        const was = j.asg.find(a => a.c === c.id);
+        if (was && was.st === 'ok') lab.append(el('span', 'pill s-ok', 'OK' + (was.plan ? ' ' + was.plan : '')));
+        if (was && was.st === 'cant') lab.append(el('span', 'pill s-bad', '行けない'));
+        if (p.main === c.id) lab.append(el('span', 'main', 'メイン担当'));
+        if (outside) lab.append(el('span', 'main', '担当に追加'));
+        return lab;
+      };
+      list.append(el('div', 'sub', '清掃員(最大3名)'));
+      S.cleaners.filter(c => p.members.includes(c.id)).forEach(c => list.append(row(c, false)));
+      const others = S.cleaners.filter(c => !p.members.includes(c.id));
+      if (others.length) {
+        if (showOthers || others.some(c => sel.has(c.id))) others.forEach(c => list.append(row(c, true)));
+        else { const more = el('button', 'linkbtn', '担当以外の清掃員を選ぶ'); more.type = 'button'; more.onclick = () => { showOthers = true; render(); }; list.append(more); }
+      }
+      sh.append(list);
+      // date: from the check-out day (or today) up to the next check-in
+      const df = el('label', 'field'); df.append(document.createTextNode('清掃日'));
+      const di = el('input'); di.type = 'date'; di.min = minD; if (j.nextIn) di.max = j.nextIn; di.value = date;
+      di.onchange = () => { date = di.value; render(); };
+      df.append(di); sh.append(df);
+      // time: 30-minute choices, or any time
+      sh.append(el('div', 'sub', '開始時間'));
+      const grid = el('div', 'times');
+      for (let m = mins(p.out); m <= mins(p.in) - (p.dur || 120); m += 30) {
+        const v = hm(m); const b = el('button', null, v); b.type = 'button'; b.setAttribute('aria-pressed', String(time === v));
+        b.onclick = () => { time = v; render(); }; grid.append(b);
+      }
+      sh.append(grid);
+      const tf = el('label', 'field'); tf.append(document.createTextNode('その他の時間(例:10:45)'));
+      const ti = el('input'); ti.type = 'time'; ti.step = 300; ti.value = time || '';
+      ti.onchange = () => { time = ti.value; render(); };
+      tf.append(ti); sh.append(tf);
+      const late = !!(time && j.nextIn && date === j.nextIn && mins(time) > mins(p.in) - (p.dur || 120));
+      if (late) sh.append(el('div', 'note warn', '次のチェックイン(' + jaDate(j.nextIn) + ' ' + p.in + ')までに、清掃時間(' + ((p.dur || 120) / 60) + '時間)が足りません。このまま確定することもできます。'));
+      if (date && date !== co) sh.append(el('div', 'note', 'チェックアウトの' + (dayDiff(co, date) === 1 ? '翌日' : dayDiff(co, date) + '日後') + 'の清掃になります。'));
+      sh.append(el('div', 'note', '確定した清掃員には LINE で「予定が決まりました」と届きます(返事は不要)。選ばなかった人への依頼は終わりにし、「別の手配で決まりました」と知らせます。'));
+      if (msg) sh.append(el('div', 'note warn', msg));
+      const r = el('div', 'row');
+      const cancel = el('button', 'btn ghost', 'やめる'); cancel.type = 'button'; cancel.onclick = () => { if (!busy) { UI.sheet = null; render(); } };
+      const go = el('button', 'btn', busy ? '確定しています…' : '確定する'); go.type = 'button';
+      go.onclick = async () => {
+        if (!date || !time) return;
+        busy = true; msg = ''; render(); setSave('saving');
+        const res = await sb.rpc('cleaning_owner_fix', { p_r: j.id, p_cleaners: [...sel], p_date: date, p_time: time, p_force: late || force, p_who: 'オーナー' });
+        busy = false;
+        const d0 = res.data || {};
+        if (res.error || !d0.ok) {
+          if (res.error) console.error(res.error);
+          if (d0.code === 'late') force = true;
+          msg = d0.code === 'afterNext' ? '次のチェックイン(' + jaDate(d0.next) + ')より後の日は選べません。'
+            : d0.code === 'badDate' ? 'チェックアウト日(' + jaDate(co) + ')より前、または過ぎた日は選べません。'
+            : d0.code === 'badTime' ? '開始時間を選んでください。'
+            : d0.code === 'started' ? 'この清掃はすでに始まっているため、変更できません。'
+            : d0.code === 'late' ? '清掃時間が足りない時間です。もう一度「確定する」を押すと、このまま確定します。'
+            : d0.code === 'badCleaners' ? '清掃員を1〜3名選んでください(休止中の人は選べません)。'
+            : '確定できませんでした。ページを読み込み直してください。';
+          setSave(res.error ? 'error' : ''); render(); return;
+        }
+        UI.sheet = null;
+        UI.flash = jaDate(date) + ' ' + j.prop + ':' + [...sel].map(id => cl(id).name + ' さん').join('・') + ' ' + time + ' からで確定しました。' + (d0.told ? '清掃員に LINE で知らせました。' : '');
+        await reload(); setSave('saved');
+      };
+      r.append(cancel, go); sh.append(r);
+      bg.append(sh); setTimeout(sync, 0); return bg;
+    };
+    render();
   }
   // owner: reports with photos (signed links are made when opened)
   async function openReports(j) {
