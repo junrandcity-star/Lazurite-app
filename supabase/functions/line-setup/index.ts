@@ -1,4 +1,4 @@
-// LINE のメニュー(リッチメニュー)の設定(試験環境 Lazurite Test)
+// LINE のメニュー(リッチメニュー)の設定(試験・本番とも同じコード。SUPABASE_URL で見分ける)
 // - action "richmenu":5言語のメニューを作り直す。画像は GitHub Pages の img/richmenu-{lang}.png(試験は test/img/)。
 //   日本語を全員の既定にし、メニューの ID を line_richmenus に記録する
 // - action "link":清掃員1人に、その人の言語のメニューを付ける(連携したとき・言語を変えたときにデータベースから呼ばれる)
