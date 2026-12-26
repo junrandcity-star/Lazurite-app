@@ -232,3 +232,8 @@
 - スマートフォン(幅 520px 以下)の清掃カード:ボタンはカードの下に1行で並べる。清掃員の名前と状態は1行にまとめ、送信日・予定時間はその下。
 - 移行:`supabase/migrations/20261214_owner_fix.sql`(試験・本番とも適用済み)。line-send を両方に配置。ページは cleaning.html / staff.html の `?v=202612141830` で読み込み直させる。
 - 動作確認:`node --experimental-strip-types tools/linetest/run_fix.mjs`、`python3 tools/check_fix.py`(予定を確定する画面)、`python3 tools/check_card_mobile.py`(スマートフォンの清掃カード)。偽データは `tools/fake_supabase_fix.js`。
+
+### 2026-12-26 オーナー用の LINE メニュー(試験に反映。本番は確認待ち)
+- オーナーの LINE には、清掃員とは別のメニュー「清掃スケジュール / 運営ボード / レビュー分析」(cleaning.html / index.html / reviews.html、`?openExternalBrowser=1` でふだんのブラウザで開く)。オーナーが清掃員も兼ねる LINE(試験のじゅん・のりこ)には4つ目に「清掃員の画面」(LIFF の本日)。
+- `line-setup {action:'owner_menu'}` で作り直し(画像 `img/richmenu-owner.png` / `richmenu-owner-staff.png`、試験は `test/img/`。`tools/make_richmenu_owner.py` で描画)。`line_richmenus` に `owner` / `owner_staff` として記録。`{action:'link_line', line_user_id}` で1人に合うメニューを付ける(オーナー → オーナー用、清掃員 → その人の言語、どちらでもない → 既定)。清掃員の `link` / `link_all` も同じ判定を使う。
+- トリガー `owner_line_link_richmenu`:オーナーの LINE 連携が変わったら新旧の LINE に `link_line`。マイグレーション `20261226_owner_richmenu.sql`。
